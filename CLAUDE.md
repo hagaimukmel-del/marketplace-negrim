@@ -97,6 +97,10 @@ working around it. The live site doesn't depend on either PC: **Vercel deploys e
 - **Amounts are snapshots.** Store `unit_price` at time of order and never recompute from the
   current price. The supplier's confirmed amount — not the submitted amount — is the basis for
   any commission calculation.
+- **No site prices in public (owner, 2026-11-30).** Every page, email and the terms say
+  "כרגע חינם עד סיום הפיילוט" (`PILOT_FREE_LABEL` in `lib/supplier-plans.ts`, `WORK_FREE_UNTIL` in
+  `lib/work.ts`) instead of the subscription, promo or work-network prices below. The numbers stay
+  only for the admin billing report.
 - **Revenue model** (owner, 2026-10-08; price 2026-11-03): one **supplier subscription** for every
   supplier, 350 ₪ a month excl. VAT on an annual agreement of 12 months (4,200 ₪ a year), whatever
   the number of products. It replaced the tiers by product count. Billing starts January

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { REGIONS } from '@/lib/regions'
-import { JOB_TYPES, WORK_FREE_UNTIL, WORK_PRICES } from '@/lib/work'
+import { JOB_TYPES, WORK_FREE_UNTIL } from '@/lib/work'
 
 export interface ProfileValues {
   jobTypes: string[]
@@ -250,7 +250,7 @@ export default function ProfileForm({
 
       <section className="rounded-xl border border-[#8CC9C2] bg-[#E2F0EF] p-4 text-sm text-[#0B5A5A]">
         <b className="block text-[15px]">השירות {WORK_FREE_UNTIL}.</b>
-        {WORK_PRICES} נודיע מראש לפני שהתשלום יתחיל.
+        נודיע מראש לפני שיתחיל תשלום כלשהו.
       </section>
 
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}

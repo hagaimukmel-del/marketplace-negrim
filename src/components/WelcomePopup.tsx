@@ -109,7 +109,7 @@ export default function WelcomePopup({ workOpen = false }: { workOpen?: boolean 
               <Link href="/app/work" onClick={close} className="font-bold underline">
                 נגרים עובדים ביחד
               </Link>
-              , המקום לשיתופי פעולה בין נגריות, פתוח לכולם ללא תשלום עד ינואר 2027
+              , המקום לשיתופי פעולה בין נגריות, פתוח לכולם, כרגע חינם עד סיום הפיילוט
               {workOpen ? '.' : '. הלוח נפתח בקרוב, ואפשר כבר להצטרף.'}
             </p>
           </div>

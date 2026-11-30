@@ -4,13 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { CalendarDays, Megaphone, X } from 'lucide-react'
 import { formatIls } from '@/lib/vat'
-import {
-  BILLING_STARTS_LABEL,
-  PROMO_WEEK_EXCL_VAT,
-  SUPPLIER_AGREEMENT_MONTHS,
-  SUPPLIER_ANNUAL_EXCL_VAT,
-  SUPPLIER_MONTHLY_EXCL_VAT,
-} from '@/lib/supplier-plans'
+import { PILOT_FREE_LABEL } from '@/lib/supplier-plans'
 import { PROMO_STATUS_LABEL, bookableWeeks, canCancelPromo, currentWeek, weekLabel, type PromoWeek } from '@/lib/promo-weeks'
 import { callApi, jsonInit, type ProductItem, type SupplierPromo } from '../types'
 import type { Notify } from '../SupplierApp'
@@ -32,17 +26,8 @@ function Plan({ products }: { products: ProductItem[] }) {
         תלות במספר המוצרים ובלי עמלה על הזמנות.
       </p>
       <div className="mt-3 rounded-xl border border-emerald-600 bg-emerald-50 p-3 ring-1 ring-emerald-600">
-        <p className="tnum text-lg font-bold text-stone-900">
-          {formatIls(SUPPLIER_MONTHLY_EXCL_VAT)}
-          <span className="text-sm font-normal text-stone-500"> לחודש, לפני מע״מ</span>
-        </p>
-        <p className="tnum mt-0.5 text-base text-stone-700">
-          הסכם שנתי ל-{SUPPLIER_AGREEMENT_MONTHS} חודשים: {formatIls(SUPPLIER_ANNUAL_EXCL_VAT)} לשנה, לפני מע״מ
-        </p>
+        <p className="text-lg font-bold text-stone-900">{PILOT_FREE_LABEL}</p>
       </div>
-      <p className="mt-3 text-sm text-stone-500">
-        החיוב מתחיל ב{BILLING_STARTS_LABEL} ונעשה מחוץ לאתר, בחשבונית ישירה. האתר לא גובה תשלום.
-      </p>
     </section>
   )
 }
@@ -159,7 +144,7 @@ export default function PromoTab({
           <p className="mt-0.5 text-base text-stone-600">
             מוצר אחד שלך מוצג שבוע שלם בראש דף הבית של כל הנגרים, בראש הקטגוריה שלו, וראשון אצל עוזר הרכש כשמחפשים בתחום.
             הוא מסומן &quot;פרסומת&quot;, ומוצג בלי מחיר אלא אם תבחר להציג אותו.{' '}
-            <b className="tnum">{formatIls(PROMO_WEEK_EXCL_VAT)}</b> לשבוע, לפני מע״מ, בחיוב מחוץ לאתר. אפשר לבטל עד יום
+            <b>{PILOT_FREE_LABEL}.</b> אפשר לבטל עד יום
             חמישי שלפני השבוע.
           </p>
         </div>

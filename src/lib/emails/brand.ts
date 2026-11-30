@@ -1,7 +1,7 @@
 import 'server-only'
 
 import { siteUrl } from '../email'
-import { BILLING_STARTS_LABEL, SUPPLIER_PLAN_SUMMARY } from '../supplier-plans'
+import { PILOT_FREE_LABEL } from '../supplier-plans'
 
 /**
  * The logo at the top of every email.
@@ -23,8 +23,7 @@ export function supplierTermsBlock(): string {
   return `
     <div style="margin:16px 0 0;background:#fafaf9;border:1px solid #e7e5e4;border-radius:8px;padding:12px;font-size:13px;color:#44403c">
       <strong style="display:block;color:#1c1917;font-size:14px">תנאי ההצטרפות בקצרה</strong>
-      <p style="margin:6px 0 0">מנוי לספק: <strong>${SUPPLIER_PLAN_SUMMARY}</strong>.</p>
-      <p style="margin:6px 0 0">החיוב מתחיל ב${BILLING_STARTS_LABEL} ונעשה מחוץ לאתר. אין עמלה על הזמנות.</p>
+      <p style="margin:6px 0 0">השימוש באתר לספקים: <strong>${PILOT_FREE_LABEL}</strong>. אין עמלה על הזמנות.</p>
       <p style="margin:6px 0 0">אתם המוכרים: אתם מאשרים כל הזמנה, מספקים, קובעים את תנאי התשלום ומוציאים את החשבונית לנגרייה. אנחנו לא גובים כסף מהנגרייה.</p>
       <p style="margin:6px 0 0">התקנון המלא: <a href="${siteUrl()}/terms" style="color:#047857">${siteUrl().replace(/^https?:\/\//, '')}/terms</a></p>
     </div>`

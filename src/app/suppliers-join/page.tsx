@@ -21,12 +21,7 @@ import { loadProducts } from '@/lib/app/catalog-server'
 import { loadPublicSuppliers, type PublicSupplier } from '@/lib/app/suppliers-public'
 import { landingRef } from '@/lib/landing-ref'
 import { whatsappUrl } from '@/lib/phone'
-import {
-  BILLING_STARTS_LABEL,
-  SUPPLIER_AGREEMENT_MONTHS,
-  SUPPLIER_ANNUAL_EXCL_VAT,
-  SUPPLIER_MONTHLY_EXCL_VAT,
-} from '@/lib/supplier-plans'
+import { PILOT_FREE_LABEL } from '@/lib/supplier-plans'
 
 export const dynamic = 'force-dynamic'
 
@@ -254,7 +249,7 @@ export default async function SuppliersJoinPage({ searchParams }: PageProps) {
             <div className="mt-7">
               <Ctas source={ref} whatsapp={whatsapp} />
             </div>
-            <p className="m-0 mt-3 text-sm text-faint">החיוב מתחיל ב{BILLING_STARTS_LABEL}. עד אז אין תשלום.</p>
+            <p className="m-0 mt-3 text-sm text-faint">{PILOT_FREE_LABEL}.</p>
           </div>
           <SupplierPageSketch />
         </section>
@@ -334,21 +329,16 @@ export default async function SuppliersJoinPage({ searchParams }: PageProps) {
           <div className="mx-auto grid max-w-[1120px] gap-8 px-4 py-14 md:grid-cols-2 md:items-center md:px-7">
             <div>
               <span className="inline-flex items-center gap-2 text-sm font-bold text-brand">
-                <Tag size={18} /> מחיר
+                <Tag size={18} /> עלות
               </span>
-              <h2 className="m-0 mt-2 text-2xl font-extrabold md:text-[30px]">מנוי אחד, בלי עמלה</h2>
+              <h2 className="m-0 mt-2 text-2xl font-extrabold md:text-[30px]">בלי עמלה על הזמנות</h2>
               <p className="m-0 mt-2 text-[16px] leading-relaxed text-slate-300">
-                אותו מחיר לכל ספק, בלי קשר למספר המוצרים או ההזמנות. החיוב מתחיל ב{BILLING_STARTS_LABEL}, נעשה מחוץ
-                לאתר בחשבונית ישירה, ולא נגבה דבר לפני שהסכמתם.
+                אותם תנאים לכל ספק, בלי קשר למספר המוצרים או ההזמנות. לא נגבה דבר לפני שהסכמתם.
               </p>
             </div>
             <div className="rounded-2xl bg-white/[.06] p-5 ring-1 ring-white/15">
-              <div className="flex items-baseline gap-2">
-                <span className="tnum text-[44px] font-extrabold leading-none">{SUPPLIER_MONTHLY_EXCL_VAT.toLocaleString('he-IL')} ₪</span>
-                <span className="text-slate-300">לחודש, לפני מע״מ</span>
-              </div>
+              <p className="m-0 text-[28px] font-extrabold leading-tight md:text-[34px]">{PILOT_FREE_LABEL}</p>
               <p className="m-0 mt-2 text-[15px] text-slate-300">
-                הסכם שנתי ל-{SUPPLIER_AGREEMENT_MONTHS} חודשים ({SUPPLIER_ANNUAL_EXCL_VAT.toLocaleString('he-IL')} ₪ לשנה, לפני מע״מ).
                 הפרטים ב<Link href="/terms/suppliers" className="underline underline-offset-2 hover:text-white">נספח הספקים</Link>.
               </p>
               <div className="mt-5">

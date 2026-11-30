@@ -3,17 +3,11 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ScrollText } from 'lucide-react'
-import {
-  BILLING_STARTS_LABEL,
-  SUPPLIER_AGREEMENT_MONTHS,
-  SUPPLIER_ANNUAL_EXCL_VAT,
-  SUPPLIER_MONTHLY_EXCL_VAT,
-} from '@/lib/supplier-plans'
+import { PILOT_FREE_LABEL } from '@/lib/supplier-plans'
 
 /**
- * The gist each side agrees to, above the checkbox. A supplier sees the
- * subscription it commits to: accepting the terms is agreeing to it, so the
- * amount cannot live only on the terms page.
+ * The gist each side agrees to, above the checkbox. A supplier sees what
+ * the site costs it: during the pilot, nothing.
  */
 const POINTS: Record<'carpenter' | 'supplier', string[]> = {
   carpenter: [
@@ -24,8 +18,7 @@ const POINTS: Record<'carpenter' | 'supplier', string[]> = {
   ],
   supplier: [
     'אתם המוכרים: מאשרים הזמנות, מספקים ומוציאים חשבונית לנגרייה. שוק הנגרים אינו צד לעסקה.',
-    `מנוי ${SUPPLIER_MONTHLY_EXCL_VAT.toLocaleString('he-IL')} ₪ לחודש לפני מע״מ, בהסכם ל-${SUPPLIER_AGREEMENT_MONTHS} חודשים (${SUPPLIER_ANNUAL_EXCL_VAT.toLocaleString('he-IL')} ₪ לשנה). אין עמלה על הזמנות.`,
-    `החיוב מתחיל ב${BILLING_STARTS_LABEL} ונעשה מחוץ לאתר, בחשבונית ישירה.`,
+    `השימוש באתר לספקים: ${PILOT_FREE_LABEL}. אין עמלה על הזמנות.`,
     'פרטי הנגריות משמשים רק לטיפול בהזמנה או בפנייה שהגיעה מהן.',
   ],
 }

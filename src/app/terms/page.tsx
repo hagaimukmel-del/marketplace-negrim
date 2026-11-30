@@ -4,13 +4,7 @@ import { ArrowRight } from 'lucide-react'
 import { OPERATOR, TERMS_UPDATED_LABEL, TERMS_VERSION } from '@/lib/terms'
 import { RETENTION_MONTHS } from '@/lib/carpenter-deletion'
 import { OUTBOX_RETENTION_MONTHS } from '@/lib/outbox'
-import {
-  BILLING_STARTS_LABEL,
-  PROMO_WEEK_EXCL_VAT,
-  SUPPLIER_AGREEMENT_MONTHS,
-  SUPPLIER_ANNUAL_EXCL_VAT,
-  SUPPLIER_MONTHLY_EXCL_VAT,
-} from '@/lib/supplier-plans'
+import { PILOT_FREE_LABEL } from '@/lib/supplier-plans'
 import Logo from '@/components/brand/Logo'
 
 export const metadata: Metadata = {
@@ -221,12 +215,9 @@ export default function TermsPage() {
             </li>
           </ul>
           <p>
-            <strong>דמי מנוי.</strong> אין עמלה על הזמנות. דמי המנוי לספק הם{' '}
-            {SUPPLIER_MONTHLY_EXCL_VAT.toLocaleString('he-IL')} ₪ לחודש לפני מע״מ, בהסכם שנתי
-            ל-{SUPPLIER_AGREEMENT_MONTHS} חודשים ({SUPPLIER_ANNUAL_EXCL_VAT.toLocaleString('he-IL')} ₪ לשנה
-            לפני מע״מ), בלי תלות במספר המוצרים. משבצת הקידום ״מוצר השבוע״ עולה{' '}
-            {PROMO_WEEK_EXCL_VAT.toLocaleString('he-IL')} ₪ לשבוע לפני מע״מ. החיוב מתחיל ב{BILLING_STARTS_LABEL},
-            נעשה מחוץ לאתר בחשבונית ישירה, ולא ייגבה דבר לפני שהספק הסכים לו. תקופת ההסכם, התשלום,
+            <strong>דמי מנוי.</strong> אין עמלה על הזמנות. השימוש באתר לספקים, כולל משבצת הקידום
+            ״מוצר השבוע״, {PILOT_FREE_LABEL}. אם יוחל מנוי או תשלום אחר, מחירו ותנאיו יפורסמו לספק
+            מראש, החיוב ייעשה מחוץ לאתר בחשבונית ישירה, ולא ייגבה דבר לפני שהספק הסכים לו. תקופת ההסכם, התשלום,
             החידוש, היציאה וההחזרים, ותנאי ״מוצר השבוע״, מפורטים ב<Link href="/terms/suppliers">נספח
             הספקים</Link>, שהוא חלק מתקנון זה.
           </p>
@@ -283,8 +274,7 @@ export default function TermsPage() {
       title: 'תוכן ממומן — ״מוצר השבוע״',
       body: (
         <p>
-          ספק רשאי לרכוש משבצת קידום שבה מוצר שלו מוצג בבולטות לשבוע, במחיר{' '}
-          {PROMO_WEEK_EXCL_VAT.toLocaleString('he-IL')} ₪ לשבוע לפני מע״מ, בחיוב מחוץ לאתר. מוצר כזה מסומן באתר כתוכן
+          ספק רשאי להזמין משבצת קידום שבה מוצר שלו מוצג בבולטות לשבוע. המשבצת {PILOT_FREE_LABEL}. מוצר כזה מסומן באתר כתוכן
           ממומן, גם באתר וגם במייל שנשלח לנגריות שהסכימו לקבל דיוור. הסימון אינו המלצה של המפעילה, והמפעילה אינה בודקת את המוצר או את המחיר המוצג בו.
           תנאי ההזמנה, הביטול וההחזר מפורטים ב<Link href="/terms/suppliers#promotion">נספח הספקים</Link>.
           כל ההוראות לנגריות ולספקים שבתקנון חלות גם עליו.
@@ -308,7 +298,7 @@ export default function TermsPage() {
             בין היתר בעקבות דיווח.
           </p>
           <p>
-            בתקופת ההשקה השימוש בלוח ללא תשלום. אם יוחל מנוי בתשלום, מחירו, תקופתו ותנאי הביטול
+            השימוש בלוח {PILOT_FREE_LABEL}. אם יוחל מנוי בתשלום, מחירו, תקופתו ותנאי הביטול
             יפורסמו מראש, הוא לא יתחדש אוטומטית, ואיש לא יחויב בלי שהסכים לכך במפורש.
           </p>
         </>
