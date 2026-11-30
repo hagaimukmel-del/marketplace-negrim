@@ -9,11 +9,10 @@
 import { isRegionKey } from '@/lib/regions'
 
 /**
- * The launch terms, said the same way on every screen (owner, 2026-10-29):
- * free until January 2027, then a fixed term, prices excl. VAT.
+ * The launch terms, said the same way on every screen. Owner, 2026-11-30:
+ * no prices on the site until the pilot ends, only this line.
  */
-export const WORK_FREE_UNTIL = 'ללא תשלום עד ינואר 2027'
-export const WORK_PRICES = 'אחר כך: 350 ₪ לחצי שנה או 470 ₪ לשנה, לפני מע״מ. תקופה קבועה, בלי חידוש אוטומטי.'
+export const WORK_FREE_UNTIL = 'כרגע חינם עד סיום הפיילוט'
 
 export const JOB_TYPES = [
   { key: 'cnc', name: 'חיתוך / CNC' },

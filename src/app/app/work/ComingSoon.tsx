@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { BadgePercent, FileText, Handshake, Lock, Mail, MessageSquare, Send, Users } from 'lucide-react'
-import { JOB_TYPES as TYPES, WORK_FREE_UNTIL, WORK_PRICES, connectedLabel } from '@/lib/work'
+import { JOB_TYPES as TYPES, WORK_FREE_UNTIL, connectedLabel } from '@/lib/work'
 
 const FEEDBACK_EMAIL = 'nagarim.b2b@gmail.com'
 
@@ -119,7 +119,7 @@ export default function ComingSoon({
           <BadgePercent size={20} className="mt-0.5 shrink-0 text-[#0E5E5E]" />
           <p className="m-0 text-sm text-muted">
             <b className="block text-[15px] text-ink">{WORK_FREE_UNTIL}</b>
-            {WORK_PRICES}
+            נודיע מראש לפני שיתחיל תשלום כלשהו.
           </p>
         </div>
         <div className="flex gap-3 rounded-xl border border-hair bg-white p-4">
@@ -151,7 +151,7 @@ export default function ComingSoon({
         ) : (
           <>
             <p className="m-0 text-[15.5px] font-bold text-[#0B5A5A]">
-              {open ? 'הלוח פתוח לנגריות רשומות.' : 'הלוח ייפתח לנגריות רשומות.'} ההרשמה ללא תשלום עד ינואר 2027.
+              {open ? 'הלוח פתוח לנגריות רשומות.' : 'הלוח ייפתח לנגריות רשומות.'} ההרשמה {WORK_FREE_UNTIL}.
             </p>
             <Link href="/join" className="mt-3 inline-flex h-12 items-center rounded-[11px] bg-brand px-6 font-bold text-navy hover:bg-brand-hover">
               הרשמה, פחות מדקה
