@@ -234,7 +234,7 @@ export default function SupplierJoinPage({ source = null }: { source?: string | 
               </a>{' '}
               ול
               <a href="/terms/suppliers" target="_blank" rel="noreferrer" className="font-semibold text-emerald-800 underline">
-                נספח הספקים (המנוי השנתי)
+                נספח הספקים
               </a>{' '}
               <span className="text-red-600">*</span>
             </span>
