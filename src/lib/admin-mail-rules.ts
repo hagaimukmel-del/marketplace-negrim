@@ -4,12 +4,16 @@
  * Two kinds:
  * - One message to one supplier or one carpentry. Operational, one to one, so
  *   no consent is needed.
- * - One message to every approved supplier, or to every carpentry that agreed
- *   to offers by mail. Israeli law (חוק התקשורת, סעיף 30א) forbids advertising
+ * - One message to every approved supplier, to every carpentry that agreed to
+ *   offers by mail, or (owner, 2026-12-05) a service message to every active
+ *   carpentry. Israeli law (חוק התקשורת, סעיף 30א) forbids advertising
  *   mail without prior consent and asks for "פרסומת" at the start of the
  *   subject and a way to refuse. So a mailing to carpentries only ever reaches
  *   those that agreed, and always carries both. A mailing to suppliers is
  *   operational by default; the operator marks it as advertising when it is.
+ *   The service message to every carpentry is never advertising: it is for
+ *   changes to the terms, an outage, something every user must know. The
+ *   operator confirms that before it goes out.
  *
  * The mail leaves from the site's verified sender (EMAIL_FROM) and every reply
  * goes to the company's main address. A Gmail address cannot be a sender
@@ -26,7 +30,13 @@ export const SUBJECT_MAX = 150
 export const BODY_MAX = 5000
 
 export type MailSide = 'supplier' | 'carpenter'
-export type MailAudience = 'suppliers' | 'carpenters'
+export type MailAudience = 'suppliers' | 'carpenters' | 'carpenters_all'
+
+export const MAIL_AUDIENCES: MailAudience[] = ['suppliers', 'carpenters', 'carpenters_all']
+
+export function isMailAudience(value: unknown): value is MailAudience {
+  return MAIL_AUDIENCES.includes(value as MailAudience)
+}
 
 export interface MailDraft {
   subject: string
@@ -52,9 +62,63 @@ export function mailSubject(subject: string, marketing: boolean): string {
   return marketing ? `${MARKETING_PREFIX} ${bare}` : subject
 }
 
-/** A mailing to carpentries is always advertising as far as the law goes: only consenting ones get it. */
+/**
+ * A mailing to the consenting carpentries is always advertising as far as the
+ * law goes. A service message to every carpentry never is: it may not carry
+ * an offer at all. Suppliers: as the operator marks it.
+ */
 export function isMarketingMailing(audience: MailAudience, markedMarketing: boolean): boolean {
-  return audience === 'carpenters' || markedMarketing
+  if (audience === 'carpenters') return true
+  if (audience === 'carpenters_all') return false
+  return markedMarketing
+}
+
+/** Whether this mailing may go out: a service message to everyone needs the operator's word that it is one. */
+export function mayMail(audience: MailAudience, serviceConfirmed: boolean): boolean {
+  return audience !== 'carpenters_all' || serviceConfirmed
+}
+
+/** Words that usually mean an offer, to warn before a service message goes to everyone. */
+const OFFER_WORDS = ['מבצע', 'הנחה', 'קופון', 'הטבה', 'מחיר מיוחד']
+
+export function offerWordsIn(text: string): string[] {
+  return OFFER_WORDS.filter((word) => text.includes(word))
+}
+
+/** One mailing's mails, counted by what the operator cares about. */
+export interface MailingTally {
+  total: number
+  /** Not yet taken by the provider: waiting, sending, or waiting to retry. */
+  waiting: number
+  sent: number
+  delivered: number
+  opened: number
+  bounced: number
+  failed: number
+}
+
+export function tallyMailing(rows: { status: string; opened_at: string | null }[]): MailingTally {
+  const tally: MailingTally = { total: rows.length, waiting: 0, sent: 0, delivered: 0, opened: 0, bounced: 0, failed: 0 }
+  for (const row of rows) {
+    if (row.status === 'pending' || row.status === 'sending') tally.waiting += 1
+    else if (row.status === 'bounced') tally.bounced += 1
+    else if (row.status === 'failed' || row.status === 'skipped') tally.failed += 1
+    else if (row.status === 'delivered') tally.delivered += 1
+    else if (row.status === 'sent') tally.sent += 1
+    // Opened is counted on top of delivered or sent, never on a bounce.
+    if (row.opened_at && row.status !== 'bounced') tally.opened += 1
+  }
+  return tally
+}
+
+/** The label for one mail's status in the recipient list. */
+export function mailStatusLabel(status: string, openedAt: string | null): string {
+  if (status === 'bounced') return 'חזר'
+  if (status === 'failed' || status === 'skipped') return 'נכשל'
+  if (status === 'pending' || status === 'sending') return 'ממתין'
+  if (openedAt) return 'נפתח (בערך)'
+  if (status === 'delivered') return 'נמסר'
+  return 'נשלח'
 }
 
 export function escapeHtml(value: string): string {

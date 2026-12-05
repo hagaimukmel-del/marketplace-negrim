@@ -5,9 +5,14 @@ import {
   bodyToHtml,
   broadcastKey,
   checkDraft,
+  isMailAudience,
   isMarketingMailing,
+  mailStatusLabel,
   mailSubject,
+  mayMail,
   maySupplierBroadcast,
+  offerWordsIn,
+  tallyMailing,
 } from './admin-mail-rules'
 
 describe('checkDraft', () => {
@@ -83,5 +88,61 @@ describe('maySupplierBroadcast', () => {
     expect(maySupplierBroadcast({ status: 'pending', email: 'a@b.co' })).toBe(false)
     expect(maySupplierBroadcast({ status: 'approved', email: null })).toBe(false)
     expect(maySupplierBroadcast({ status: 'approved', email: 'none' })).toBe(false)
+  })
+})
+
+describe('the service message to every carpentry', () => {
+  it('is a known audience', () => {
+    expect(isMailAudience('carpenters_all')).toBe(true)
+    expect(isMailAudience('everyone')).toBe(false)
+  })
+
+  it('is never advertising, even if marked', () => {
+    expect(isMarketingMailing('carpenters_all', false)).toBe(false)
+    expect(isMarketingMailing('carpenters_all', true)).toBe(false)
+    expect(isMarketingMailing('carpenters', false)).toBe(true)
+  })
+
+  it('needs the operator to confirm it is a service message', () => {
+    expect(mayMail('carpenters_all', false)).toBe(false)
+    expect(mayMail('carpenters_all', true)).toBe(true)
+    expect(mayMail('suppliers', false)).toBe(true)
+    expect(mayMail('carpenters', false)).toBe(true)
+  })
+
+  it('flags words that sound like an offer', () => {
+    expect(offerWordsIn('מבצע חורף: הנחה של 10%')).toEqual(['מבצע', 'הנחה'])
+    expect(offerWordsIn('עדכון לתקנון האתר')).toEqual([])
+  })
+})
+
+describe('tallyMailing', () => {
+  it('counts each mail once, and opened on top of delivered or sent', () => {
+    const tally = tallyMailing([
+      { status: 'pending', opened_at: null },
+      { status: 'sending', opened_at: null },
+      { status: 'sent', opened_at: null },
+      { status: 'sent', opened_at: '2026-12-05T10:00:00Z' },
+      { status: 'delivered', opened_at: '2026-12-05T10:00:00Z' },
+      { status: 'delivered', opened_at: null },
+      { status: 'bounced', opened_at: '2026-12-05T10:00:00Z' },
+      { status: 'failed', opened_at: null },
+    ])
+    expect(tally).toEqual({ total: 8, waiting: 2, sent: 2, delivered: 2, opened: 2, bounced: 1, failed: 1 })
+  })
+
+  it('is all zero for no mails', () => {
+    expect(tallyMailing([]).total).toBe(0)
+  })
+})
+
+describe('mailStatusLabel', () => {
+  it('names each state, a bounce before an open', () => {
+    expect(mailStatusLabel('pending', null)).toBe('ממתין')
+    expect(mailStatusLabel('sent', null)).toBe('נשלח')
+    expect(mailStatusLabel('delivered', null)).toBe('נמסר')
+    expect(mailStatusLabel('delivered', '2026-12-05T10:00:00Z')).toBe('נפתח (בערך)')
+    expect(mailStatusLabel('bounced', '2026-12-05T10:00:00Z')).toBe('חזר')
+    expect(mailStatusLabel('failed', null)).toBe('נכשל')
   })
 })

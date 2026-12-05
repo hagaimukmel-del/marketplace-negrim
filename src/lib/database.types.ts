@@ -70,6 +70,36 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_mailings: {
+        Row: {
+          audience: string
+          body: string
+          created_at: string
+          id: string
+          marketing: boolean
+          recipients: number
+          subject: string
+        }
+        Insert: {
+          audience: string
+          body: string
+          created_at?: string
+          id?: string
+          marketing?: boolean
+          recipients?: number
+          subject: string
+        }
+        Update: {
+          audience?: string
+          body?: string
+          created_at?: string
+          id?: string
+          marketing?: boolean
+          recipients?: number
+          subject?: string
+        }
+        Relationships: []
+      }
       campaigns: {
         Row: {
           body_he: string | null
@@ -287,6 +317,7 @@ export type Database = {
           kind: string
           last_error: string | null
           locked_at: string | null
+          mailing_id: string | null
           next_attempt_at: string
           notification_id: string | null
           opened_at: string | null
@@ -308,6 +339,7 @@ export type Database = {
           kind: string
           last_error?: string | null
           locked_at?: string | null
+          mailing_id?: string | null
           next_attempt_at?: string
           notification_id?: string | null
           opened_at?: string | null
@@ -329,6 +361,7 @@ export type Database = {
           kind?: string
           last_error?: string | null
           locked_at?: string | null
+          mailing_id?: string | null
           next_attempt_at?: string
           notification_id?: string | null
           opened_at?: string | null
@@ -340,6 +373,13 @@ export type Database = {
           to_email?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "email_outbox_mailing_id_fkey"
+            columns: ["mailing_id"]
+            isOneToOne: false
+            referencedRelation: "admin_mailings"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "email_outbox_notification_id_fkey"
             columns: ["notification_id"]
