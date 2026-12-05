@@ -174,6 +174,15 @@ export async function applyDeliveryUpdate(update: DeliveryUpdate): Promise<{ mat
   return { matched: true }
 }
 
+/** Record the first time a mail was opened. Later opens change nothing. */
+export async function markOpened(providerId: string): Promise<void> {
+  await getSupabaseAdmin()
+    .from('email_outbox')
+    .update({ opened_at: new Date().toISOString() })
+    .eq('provider_id', providerId)
+    .is('opened_at', null)
+}
+
 /** The banner check for a signed-in carpentry, whose session does not carry its email. */
 export async function carpenterEmailProblem(carpenterId: string): Promise<EmailProblem | null> {
   const { data } = await getSupabaseAdmin().from('carpenters').select('email').eq('id', carpenterId).maybeSingle()

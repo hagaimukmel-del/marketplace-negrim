@@ -4,6 +4,7 @@ import { Eye } from 'lucide-react'
 import { isAdmin } from '@/lib/admin-auth'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { communicationProblemCount } from '@/lib/communication-health'
+import { pendingWelcomeCount } from '@/lib/welcome'
 import AdminNav, { type NavItem } from './AdminNav'
 import LogoutButton from './LogoutButton'
 import Logo from '@/components/brand/Logo'
@@ -46,12 +47,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   // Mail that did not arrive this week; zero on a database without the outbox.
   const mailProblems = await communicationProblemCount()
+  // People not yet welcomed; zero on a database without the welcome tables.
+  const welcomeWaiting = await pendingWelcomeCount()
 
   const nav: NavItem[] = [
     // Orders first: it is the screen with work waiting on it every day.
     { href: '/admin/orders', label: 'הזמנות', count: pendingOrders ?? 0 },
     { href: '/admin', label: 'תוצאות' },
     { href: '/admin/communication', label: 'בריאות תקשורת', count: mailProblems },
+    { href: '/admin/welcome', label: 'ברוכים הבאים', count: welcomeWaiting },
     { href: '/admin/reports', label: 'דוחות' },
     { href: '/admin/exposure', label: 'חשיפה וחיפושים' },
     { href: '/admin/products', label: 'מוצרים' },

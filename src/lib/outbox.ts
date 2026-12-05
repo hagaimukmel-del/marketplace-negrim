@@ -27,6 +27,8 @@ type OutboxRow = Database['public']['Tables']['email_outbox']['Row']
  */
 
 export interface QueuedEmail {
+  /** Set by a caller that has to point at the row afterwards (a welcome message). */
+  id?: string
   kind: string
   to: string
   subject: string
@@ -75,6 +77,7 @@ export async function queueEmails(emails: QueuedEmail[], { sendNow = true }: { s
       if (withinDedupeWindow(last?.created_at)) continue
     }
     rows.push({
+      ...(email.id ? { id: email.id } : {}),
       kind: email.kind,
       to_email: email.to,
       subject: email.subject,

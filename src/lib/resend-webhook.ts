@@ -90,3 +90,13 @@ export function deliveryUpdateOf(event: ResendEvent): DeliveryUpdate | null {
       return null
   }
 }
+
+/**
+ * The mail id of an "opened" report, or null for any other report. Only sent
+ * when open tracking is on for the domain in Resend; approximate by nature
+ * (some mail clients open everything, others block the tracking image).
+ */
+export function openedOf(event: ResendEvent): string | null {
+  if (event.type !== 'email.opened') return null
+  return typeof event.data?.email_id === 'string' ? event.data.email_id : null
+}
