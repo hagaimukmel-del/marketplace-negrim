@@ -36,6 +36,8 @@ export interface QueuedEmail {
   isTest?: boolean
   replyTo?: string | null
   notificationId?: string | null
+  /** The mailing from /admin this mail is part of (admin_mailings). */
+  mailingId?: string | null
   /** Fold into one mail with any other carrying this key within ten minutes. */
   dedupeKey?: string
 }
@@ -78,6 +80,7 @@ export async function queueEmails(emails: QueuedEmail[], { sendNow = true }: { s
     }
     rows.push({
       ...(email.id ? { id: email.id } : {}),
+      ...(email.mailingId ? { mailing_id: email.mailingId } : {}),
       kind: email.kind,
       to_email: email.to,
       subject: email.subject,

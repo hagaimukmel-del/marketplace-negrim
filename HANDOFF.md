@@ -170,3 +170,10 @@ npm run db:types          # welcome_messages, welcome_templates ו-email_outbox.
 
 **לא בקוד:** כדי ש"נפתח" יעבוד, להפעיל Open tracking לדומיין ב-Resend (Domains → nagarimb2b.com →
 Configuration), ולסמן `email.opened` ב-webhook הקיים (Webhooks → העריכה של `/api/webhooks/resend`).
+
+## עדכון 05.12.2026 (2) — היסטוריה ומעקב ל"מייל לכולם"
+
+מיגרציה נוספת, `20261205140000_admin_mailings`, באותו סדר: סטייג'ינג, בדיקה, פרודקשן, `db:types`
+(הטבלה `admin_mailings` והעמודה `email_outbox.mailing_id` נוספו ביד לטיפוסים). בלעדיה ההפצה
+עדיין נשלחת, רק בלי היסטוריה. בסטייג'ינג: לשלוח "שלח לי בדיקה", אחר כך הפצה לספקים, ולוודא
+שהיא מופיעה ב"הפצות אחרונות" עם רשימת נמענים.

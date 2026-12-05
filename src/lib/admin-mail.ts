@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { getSupabaseAdmin } from './supabase-admin'
 import { isTestName } from './email'
 import { queueEmail, queueEmails, sendQueuedPaced, type QueuedEmail } from './outbox'
@@ -10,9 +10,14 @@ import { PROMO_SEND_PACE_MS } from './promo-carpenters-rules'
 import {
   ADMIN_MAIL_REPLY_TO,
   broadcastKey,
+  isMailAudience,
   isMarketingMailing,
+  mailStatusLabel,
   mailSubject,
+  mayMail,
   maySupplierBroadcast,
+  tallyMailing,
+  type MailingTally,
   type MailAudience,
   type MailDraft,
   type MailSide,
@@ -29,8 +34,13 @@ import { adminMessageHtml } from './emails/admin-message'
  * shown on /admin/communication) and every send is written to admin_actions.
  */
 
-/** How long one request keeps sending a mailing before leaving the rest to the outbox. */
-const SEND_WINDOW_MS = 240_000
+/**
+ * How long one request keeps sending a mailing. Short, so the page can show
+ * progress: it asks to continue (CONTINUE_WINDOW_MS at a time) while it is
+ * open, and the outbox's own runs pick up whatever is left if it is closed.
+ */
+const FIRST_WINDOW_MS = 40_000
+const CONTINUE_WINDOW_MS = 50_000
 
 const SUPPLIER_LIMIT = 2000
 
@@ -105,17 +115,81 @@ async function loadCarpenters(): Promise<Recipient[]> {
   return rows.map((row) => ({ id: row.id, name: row.business_name, email: row.email, greeting: null }))
 }
 
+/** Every active carpentry with an address, for a service message (never advertising). */
+async function loadAllCarpenters(): Promise<Recipient[]> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('carpenters')
+    .select('id, business_name, contact_name, email')
+    .eq('is_active', true)
+    .is('deleted_at', null)
+    .not('email', 'is', null)
+    .limit(SUPPLIER_LIMIT)
+  if (error) {
+    console.error('[admin-mail] all carpenters', error)
+    return []
+  }
+  return (data ?? [])
+    .filter((row): row is typeof row & { email: string } => Boolean(row.email && row.email.includes('@')))
+    .map((row) => ({ id: row.id, name: row.business_name, email: row.email, greeting: row.contact_name || row.business_name }))
+}
+
 /** Who a mailing to this audience reaches now. */
 export async function loadAudience(audience: MailAudience): Promise<Recipient[]> {
-  return audience === 'suppliers' ? loadSuppliers() : loadCarpenters()
+  if (audience === 'suppliers') return loadSuppliers()
+  if (audience === 'carpenters_all') return loadAllCarpenters()
+  return loadCarpenters()
+}
+
+function mailingHtml(audience: MailAudience, draft: MailDraft, marketing: boolean, greeting: string | null, unsubscribe: string | null): string {
+  return adminMessageHtml({
+    greetingName: greeting,
+    body: draft.body,
+    replyTo: ADMIN_MAIL_REPLY_TO,
+    marketing: marketing ? { unsubscribeUrl: audience === 'carpenters' ? unsubscribe : null } : null,
+  })
+}
+
+/** What a recipient of this mailing would see, for the preview before sending. */
+export function previewAdminMailing(audience: MailAudience, draft: MailDraft, markedMarketing: boolean): { subject: string; html: string } {
+  const marketing = isMarketingMailing(audience, markedMarketing)
+  return {
+    subject: mailSubject(draft.subject, marketing),
+    // A sample name; the real mail greets each one by theirs. The refusal link is a stand-in.
+    html: mailingHtml(audience, draft, marketing, audience === 'carpenters' ? null : 'ישראל ישראלי', '#'),
+  }
+}
+
+/** The mailing as one recipient would get it, to the company's own inbox only. */
+export async function sendAdminMailingTest(audience: MailAudience, draft: MailDraft, markedMarketing: boolean): Promise<boolean> {
+  const preview = previewAdminMailing(audience, draft, markedMarketing)
+  return queueEmail({
+    kind: 'admin_mailing_test',
+    to: ADMIN_MAIL_REPLY_TO,
+    subject: `[בדיקה] ${preview.subject}`.slice(0, 200),
+    html: preview.html,
+  })
 }
 
 export type BroadcastResult =
-  | { ok: true; queued: number; sent: number }
+  | { ok: true; queued: number; sent: number; mailingId: string | null; waiting: number }
   | { ok: false; error: string; status: number }
 
-/** One message to every approved supplier, or to every carpentry that agreed to offers. */
-export async function sendAdminMailing(audience: MailAudience, draft: MailDraft, markedMarketing: boolean, now = new Date()): Promise<BroadcastResult> {
+/**
+ * One message to every approved supplier, to every carpentry that agreed to
+ * offers, or a service message to every active carpentry. Sends for a short
+ * while inside the request; the page then asks to continue (continueMailing)
+ * while it is open, and the outbox's own runs pick up whatever is left.
+ */
+export async function sendAdminMailing(
+  audience: MailAudience,
+  draft: MailDraft,
+  markedMarketing: boolean,
+  serviceConfirmed: boolean,
+  now = new Date()
+): Promise<BroadcastResult> {
+  if (!mayMail(audience, serviceConfirmed)) {
+    return { ok: false, error: 'צריך לאשר שזו הודעת שירות בלי פרסומת', status: 400 }
+  }
   const marketing = isMarketingMailing(audience, markedMarketing)
   const secret = process.env.ADMIN_SECRET
   if (audience === 'carpenters' && (!secret || secret.length < 16)) {
@@ -137,20 +211,24 @@ export async function sendAdminMailing(audience: MailAudience, draft: MailDraft,
   if (!claimed || claimed.length === 0) return { ok: false, error: 'ההודעה הזאת כבר נשלחה היום לאותה רשימה', status: 409 }
 
   const subject = mailSubject(draft.subject, marketing)
+
+  // The mailing's own row, for the history. Without the table (before its
+  // migration) the mailing still goes out, just without a history entry.
+  const mailingId = randomUUID()
+  const { error: mailingError } = await supabase
+    .from('admin_mailings')
+    .insert({ id: mailingId, audience, subject, body: draft.body, marketing, recipients: recipients.length })
+  const tracked = !mailingError
+  if (mailingError) console.error('[admin-mail] mailing row', mailingError)
+
   const emails: QueuedEmail[] = recipients.map((recipient) => ({
-    kind: audience === 'suppliers' ? 'admin_mailing_suppliers' : 'admin_mailing_carpenters',
+    kind: `admin_mailing_${audience}`,
     to: recipient.email,
     subject,
-    html: adminMessageHtml({
-      greetingName: recipient.greeting,
-      body: draft.body,
-      replyTo: ADMIN_MAIL_REPLY_TO,
-      marketing: marketing
-        ? { unsubscribeUrl: audience === 'carpenters' && secret ? unsubscribeUrl(recipient.id, secret) : null }
-        : null,
-    }),
+    html: mailingHtml(audience, draft, marketing, recipient.greeting, audience === 'carpenters' && secret ? unsubscribeUrl(recipient.id, secret) : null),
     replyTo: ADMIN_MAIL_REPLY_TO,
     isTest: isTestName(recipient.name),
+    mailingId: tracked ? mailingId : null,
   }))
 
   let queued = 0
@@ -159,15 +237,121 @@ export async function sendAdminMailing(audience: MailAudience, draft: MailDraft,
   } catch (err) {
     console.error('[admin-mail] queue failed', err)
     await supabase.from('reminder_log').delete().eq('key', key)
+    if (tracked) await supabase.from('admin_mailings').delete().eq('id', mailingId)
     return { ok: false, error: 'השליחה נכשלה', status: 500 }
   }
 
   await logAdminAction({
     action: 'email_mailing',
     targetId: audience,
-    details: { audience, subject, marketing, recipients: recipients.length, queued },
+    details: { audience, subject, marketing, recipients: recipients.length, queued, mailingId: tracked ? mailingId : null },
   })
 
-  const sent = await sendQueuedPaced(SEND_WINDOW_MS, PROMO_SEND_PACE_MS)
-  return { ok: true, queued, sent }
+  const sent = await sendQueuedPaced(FIRST_WINDOW_MS, PROMO_SEND_PACE_MS)
+  return { ok: true, queued, sent, mailingId: tracked ? mailingId : null, waiting: tracked ? await waitingIn(mailingId) : 0 }
+}
+
+/** Mails of this mailing the provider has not taken yet. */
+async function waitingIn(mailingId: string): Promise<number> {
+  const { count } = await getSupabaseAdmin()
+    .from('email_outbox')
+    .select('id', { count: 'exact', head: true })
+    .eq('mailing_id', mailingId)
+    .in('status', ['pending', 'sending'])
+  return count ?? 0
+}
+
+/** One more stretch of sending while the page is open. */
+export async function continueMailing(mailingId: string): Promise<{ sent: number; waiting: number }> {
+  const sent = await sendQueuedPaced(CONTINUE_WINDOW_MS, PROMO_SEND_PACE_MS)
+  return { sent, waiting: await waitingIn(mailingId) }
+}
+
+export interface MailingSummary {
+  id: string
+  audience: MailAudience
+  subject: string
+  marketing: boolean
+  recipients: number
+  createdAt: string
+  tally: MailingTally
+}
+
+/** The latest mailings with how each one went. Empty on a database without the table. */
+export async function loadMailingHistory(limit = 20): Promise<MailingSummary[]> {
+  const supabase = getSupabaseAdmin()
+  const { data: mailings, error } = await supabase
+    .from('admin_mailings')
+    .select('id, audience, subject, marketing, recipients, created_at')
+    .order('created_at', { ascending: false })
+    .limit(limit)
+  if (error || !mailings || mailings.length === 0) return []
+  const { data: rows } = await supabase
+    .from('email_outbox')
+    .select('mailing_id, status, opened_at')
+    .in('mailing_id', mailings.map((mailing) => mailing.id))
+    .limit(20_000)
+  const byMailing = new Map<string, { status: string; opened_at: string | null }[]>()
+  for (const row of rows ?? []) {
+    if (!row.mailing_id) continue
+    const list = byMailing.get(row.mailing_id) ?? []
+    list.push(row)
+    byMailing.set(row.mailing_id, list)
+  }
+  return mailings
+    .filter((mailing): mailing is typeof mailing & { audience: MailAudience } => isMailAudience(mailing.audience))
+    .map((mailing) => ({
+      id: mailing.id,
+      audience: mailing.audience,
+      subject: mailing.subject,
+      marketing: mailing.marketing,
+      recipients: mailing.recipients,
+      createdAt: mailing.created_at,
+      tally: tallyMailing(byMailing.get(mailing.id) ?? []),
+    }))
+}
+
+export interface MailingRecipientRow {
+  email: string
+  status: string
+  label: string
+  sentAt: string | null
+  openedAt: string | null
+  error: string | null
+}
+
+/** Who one mailing went to, and what happened to each mail. */
+export async function loadMailingRecipients(mailingId: string): Promise<MailingRecipientRow[]> {
+  const { data } = await getSupabaseAdmin()
+    .from('email_outbox')
+    .select('to_email, status, sent_at, opened_at, last_error')
+    .eq('mailing_id', mailingId)
+    .order('to_email')
+    .limit(5000)
+  return (data ?? []).map((row) => ({
+    email: row.to_email,
+    status: row.status,
+    label: mailStatusLabel(row.status, row.opened_at),
+    sentAt: row.sent_at,
+    openedAt: row.opened_at,
+    error: row.status === 'failed' || row.status === 'bounced' ? row.last_error : null,
+  }))
+}
+
+/**
+ * Try the mails of one mailing that failed once more: they go back to the
+ * queue as new. Bounced ones stay: the address does not exist or refused us.
+ */
+export async function retryMailingFailures(mailingId: string): Promise<{ retried: number; sent: number; waiting: number }> {
+  const { data } = await getSupabaseAdmin()
+    .from('email_outbox')
+    .update({ status: 'pending', attempts: 0, next_attempt_at: new Date().toISOString(), last_error: null, locked_at: null })
+    .eq('mailing_id', mailingId)
+    .eq('status', 'failed')
+    .select('id')
+  const retried = data?.length ?? 0
+  if (retried === 0) return { retried, sent: 0, waiting: await waitingIn(mailingId) }
+  await logAdminAction({ action: 'email_mailing_retry', targetId: mailingId, details: { retried } })
+  const { sent, waiting } = await continueMailing(mailingId)
+  return { retried, sent, waiting }
 }

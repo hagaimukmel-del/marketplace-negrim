@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { Activity, MailWarning, RotateCcw } from 'lucide-react'
 import type { CommunicationHealth } from '@/lib/communication-health'
 import AdminMailing from './AdminMailing'
+import MailingHistory from './MailingHistory'
+import type { MailingSummary } from '@/lib/admin-mail'
 
 const STATUS_LABEL: Record<string, { label: string; tone: string }> = {
   failed: { label: 'נכשל', tone: 'bg-red-100 text-red-800' },
@@ -32,7 +34,7 @@ function Tile({ label, value, tone = 'text-stone-900' }: { label: string; value:
  * with a supplier, and who cannot be reached. Problems first, since they are
  * the only part that asks the operator to do something.
  */
-export default function CommunicationAdmin({ health }: { health: CommunicationHealth }) {
+export default function CommunicationAdmin({ health, mailings }: { health: CommunicationHealth; mailings: MailingSummary[] }) {
   const router = useRouter()
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
@@ -83,6 +85,7 @@ export default function CommunicationAdmin({ health }: { health: CommunicationHe
       )}
 
       <AdminMailing />
+      <MailingHistory mailings={mailings} />
 
       <section className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <Tile label="נכנסו לתור" value={week.queued} />
