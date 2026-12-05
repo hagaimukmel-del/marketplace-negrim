@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { verifyResendSignature, deliveryUpdateOf } from '@/lib/resend-webhook'
-import { applyDeliveryUpdate } from '@/lib/email-delivery'
+import { verifyResendSignature, deliveryUpdateOf, openedOf } from '@/lib/resend-webhook'
+import { applyDeliveryUpdate, markOpened } from '@/lib/email-delivery'
 
 /**
  * POST /api/webhooks/resend — what happened to each email (communication
- * plan, step 2): delivered, bounced, marked as spam, failed.
+ * plan, step 2): delivered, bounced, marked as spam, failed, and opened
+ * (the welcome tracking in /admin/welcome).
  *
  * Signed with RESEND_WEBHOOK_SECRET (Resend dashboard → Webhooks). Without
  * the secret every call is refused: an open endpoint could mark any address as
@@ -30,6 +31,17 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'invalid body' }, { status: 400 })
   }
+  const opened = openedOf(event as Parameters<typeof openedOf>[0])
+  if (opened) {
+    try {
+      await markOpened(opened)
+      return NextResponse.json({ ok: true })
+    } catch (err) {
+      console.error('[webhook] resend open failed', err)
+      return NextResponse.json({ error: 'not saved' }, { status: 500 })
+    }
+  }
+
   const update = deliveryUpdateOf(event as Parameters<typeof deliveryUpdateOf>[0])
   if (!update) return NextResponse.json({ ok: true, ignored: true })
 

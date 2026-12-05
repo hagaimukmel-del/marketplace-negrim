@@ -152,3 +152,21 @@ npm run db:types          # צריך לצאת זהה לשורות bump_supplier_
 קטלוג. לבקש מ-V-digital עוד מוצרים. לבדוק את "יעל-סטודיו" (מאושרת בלי מוצרים, ולכן לא מוצגת).
 לזרוע מודעות אמיתיות במציאון ועבודות בנגרים עובדים ביחד. להוסיף לנספח הספקים בתקנון (T-038)
 שהשם, הלוגו והטלפון שלהם מוצגים לציבור.
+
+## עדכון 05.12.2026 — מייל "ברוכים הבאים" באישור (`/admin/welcome`)
+
+נבנה בלי קבצי env, ולכן המיגרציה עוד לא רצה באף מסד. הקוד עובד גם בלעדיה: העמוד אומר
+שהטבלאות חסרות, והמונה בתפריט מראה 0.
+
+```bash
+git pull
+npm ci
+npm run db:push:staging   # 20261205120000_welcome_messages
+# בסטייג'ינג: /admin/welcome — תצוגה, ערוך, אשר ושלח לנגרייה אחת (המייל מגיע לתיבת הבדיקה),
+# לוודא שעברה ללשונית "נשלחו" ושב-email_outbox יש שורה מסוג welcome_carpenter
+npm run db:push           # פרודקשן, רק אחרי אישור
+npm run db:types          # welcome_messages, welcome_templates ו-email_outbox.opened_at נוספו ביד לטיפוסים
+```
+
+**לא בקוד:** כדי ש"נפתח" יעבוד, להפעיל Open tracking לדומיין ב-Resend (Domains → nagarimb2b.com →
+Configuration), ולסמן `email.opened` ב-webhook הקיים (Webhooks → העריכה של `/api/webhooks/resend`).

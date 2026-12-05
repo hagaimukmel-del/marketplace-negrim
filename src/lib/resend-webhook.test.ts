@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { deliveryUpdateOf, verifyResendSignature } from './resend-webhook'
+import { deliveryUpdateOf, openedOf, verifyResendSignature } from './resend-webhook'
 
 const key = Buffer.from('a test signing key, 32 bytes!!!!')
 const secret = `whsec_${key.toString('base64')}`
@@ -58,5 +58,16 @@ describe('deliveryUpdateOf', () => {
     expect(deliveryUpdateOf({ type: 'email.opened', data: { email_id: 'e1' } })).toBeNull()
     expect(deliveryUpdateOf({ type: 'email.delivery_delayed', data: { email_id: 'e1' } })).toBeNull()
     expect(deliveryUpdateOf({ type: 'email.delivered', data: {} })).toBeNull()
+  })
+})
+
+describe('openedOf', () => {
+  it('returns the mail id of an opened report', () => {
+    expect(openedOf({ type: 'email.opened', data: { email_id: 'abc' } })).toBe('abc')
+  })
+
+  it('ignores every other report, and an opened report without an id', () => {
+    expect(openedOf({ type: 'email.delivered', data: { email_id: 'abc' } })).toBeNull()
+    expect(openedOf({ type: 'email.opened', data: {} })).toBeNull()
   })
 })

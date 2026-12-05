@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { TERMS_VERSION } from '@/lib/terms'
 import { loginCodeForEmail } from '@/lib/login-code'
 import { isTestName, sendEmail } from '@/lib/email'
+import { queueEmail } from '@/lib/outbox'
 import { carpenterLoginHtml, carpenterLoginSubject, carpenterWelcomeHtml, carpenterWelcomeSubject } from '@/lib/emails/carpenter'
 import { checkRateLimit, getClientIP, getRateLimitHeaders, hashIdentifier } from '@/lib/rate-limit'
 import { validPhoneKey } from '@/lib/phone'
@@ -160,8 +161,13 @@ export async function POST(request: NextRequest) {
 
     // The personal link, in their inbox. A failed send must not fail the signup:
     // the row exists and the carpenter is about to be signed in on this device.
+    // Through the outbox, so a failed send is retried and its delivery is
+    // visible on /admin/communication. Never waits for approval: without it the
+    // carpentry cannot confirm its address. The friendlier welcome the operator
+    // approves is a separate mail (/admin/welcome).
     try {
-      await sendEmail({
+      await queueEmail({
+        kind: 'carpenter_signup',
         to: email,
         subject: carpenterWelcomeSubject(),
         html: carpenterWelcomeHtml({ businessName, token: data.token, email }),

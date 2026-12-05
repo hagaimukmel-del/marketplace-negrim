@@ -289,6 +289,7 @@ export type Database = {
           locked_at: string | null
           next_attempt_at: string
           notification_id: string | null
+          opened_at: string | null
           provider_id: string | null
           reply_to: string | null
           sent_at: string | null
@@ -309,6 +310,7 @@ export type Database = {
           locked_at?: string | null
           next_attempt_at?: string
           notification_id?: string | null
+          opened_at?: string | null
           provider_id?: string | null
           reply_to?: string | null
           sent_at?: string | null
@@ -329,6 +331,7 @@ export type Database = {
           locked_at?: string | null
           next_attempt_at?: string
           notification_id?: string | null
+          opened_at?: string | null
           provider_id?: string | null
           reply_to?: string | null
           sent_at?: string | null
@@ -2428,6 +2431,91 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      welcome_messages: {
+        Row: {
+          body: string | null
+          carpenter_id: string | null
+          created_at: string
+          decided_at: string | null
+          id: string
+          outbox_id: string | null
+          side: string
+          status: string
+          subject: string | null
+          supplier_id: string | null
+          to_email: string | null
+        }
+        Insert: {
+          body?: string | null
+          carpenter_id?: string | null
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          outbox_id?: string | null
+          side: string
+          status?: string
+          subject?: string | null
+          supplier_id?: string | null
+          to_email?: string | null
+        }
+        Update: {
+          body?: string | null
+          carpenter_id?: string | null
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          outbox_id?: string | null
+          side?: string
+          status?: string
+          subject?: string | null
+          supplier_id?: string | null
+          to_email?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "welcome_messages_carpenter_id_fkey"
+            columns: ["carpenter_id"]
+            isOneToOne: false
+            referencedRelation: "carpenters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "welcome_messages_outbox_id_fkey"
+            columns: ["outbox_id"]
+            isOneToOne: false
+            referencedRelation: "email_outbox"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "welcome_messages_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      welcome_templates: {
+        Row: {
+          body: string
+          side: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          side: string
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          side?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       work_conversations: {
         Row: {
