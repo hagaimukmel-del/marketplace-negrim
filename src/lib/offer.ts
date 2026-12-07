@@ -172,6 +172,7 @@ export async function loadOfferPage(token: string): Promise<OfferPageData | null
         .eq('is_active', true)
         .eq('supplier_offers.is_active', true)
         .eq('supplier_offers.suppliers.status', 'approved')
+        .eq('supplier_offers.suppliers.hidden_from_site', false)
         // This page has no quote flow: an offer listed without a price is left out.
         .not('supplier_offers.price_excl_vat', 'is', null)
     : { data: [] as unknown[] }
@@ -192,6 +193,7 @@ export async function loadOfferPage(token: string): Promise<OfferPageData | null
       .eq('is_active', true)
       .eq('supplier_offers.is_active', true)
       .eq('supplier_offers.suppliers.status', 'approved')
+      .eq('supplier_offers.suppliers.hidden_from_site', false)
       .not('supplier_offers.price_excl_vat', 'is', null)
       .neq('id', campaign?.product_id ?? '00000000-0000-0000-0000-000000000000')
       .limit(6)
