@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getSessionCarpenter } from '@/lib/carpenter-auth'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 
@@ -8,7 +8,7 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin'
  * Retrieve carpenter's order history
  * Returns list of orders with order items, sorted by most recent first
  */
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
     const carpenter = await getSessionCarpenter()
     if (!carpenter) {

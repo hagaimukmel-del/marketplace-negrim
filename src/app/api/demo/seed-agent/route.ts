@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 
 /**
@@ -7,7 +7,7 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin'
  * Create demo products and specs for testing the procurement agent
  * WARNING: Only for development/testing!
  */
-export async function POST(request: NextRequest) {
+export async function POST() {
   try {
     // Security: only allow in dev
     if (process.env.NODE_ENV === 'production') {
@@ -135,7 +135,7 @@ export async function POST(request: NextRequest) {
     for (const spec of demoSpecs) {
       const { error: specError } = await supabase
         .from('product_specifications')
-        .insert(spec as any)
+        .insert(spec)
 
       if (specError) {
         console.error('Spec insert error:', specError)

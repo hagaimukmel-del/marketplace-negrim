@@ -14,7 +14,7 @@ async function validate() {
 
   try {
     // 1. Suppliers
-    const { data: suppliers, error: suppErr } = await staging
+    const { data: suppliers } = await staging
       .from("suppliers")
       .select("id, company_name");
     console.log(`✅ Suppliers: ${suppliers?.length || 0}`);
@@ -23,7 +23,7 @@ async function validate() {
     }
 
     // 2. Products
-    const { data: products, error: prodErr } = await staging
+    const { data: products } = await staging
       .from("products")
       .select("id, name_he, base_unit");
     console.log(`\n✅ Products: ${products?.length || 0}`);
@@ -32,7 +32,7 @@ async function validate() {
     }
 
     // 3. Supplier Offers
-    const { data: offers, error: offErr } = await staging
+    const { data: offers } = await staging
       .from("supplier_offers")
       .select("id, product_id, supplier_id, price_excl_vat, stock_qty");
     console.log(`\n✅ Supplier Offers: ${offers?.length || 0}`);
@@ -44,7 +44,7 @@ async function validate() {
     }
 
     // 4. Carpenters
-    const { data: carpenters, error: carpErr } = await staging
+    const { data: carpenters } = await staging
       .from("carpenters")
       .select("id, business_name, token");
     console.log(`\n✅ Carpenters: ${carpenters?.length || 0}`);

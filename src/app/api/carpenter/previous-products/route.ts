@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { getSessionCarpenter } from '@/lib/carpenter-auth'
 import { getPreviousProducts } from '@/lib/procurement-agent'
 
@@ -8,7 +8,7 @@ import { getPreviousProducts } from '@/lib/procurement-agent'
  * Retrieve products from carpenter's previous orders
  * Used for "כמו בפעם שעברה" lookups
  */
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
     const carpenter = await getSessionCarpenter()
     if (!carpenter) {

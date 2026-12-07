@@ -34,8 +34,8 @@ export default function SignUpPage() {
     try {
       await signUp(email, password, role)
       router.push('/auth/login')
-    } catch (err: any) {
-      setError(err.message || 'Failed to sign up')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to sign up')
     } finally {
       setLoading(false)
     }
@@ -108,7 +108,7 @@ export default function SignUpPage() {
               </label>
               <select
                 value={role}
-                onChange={(e) => setRole(e.target.value as any)}
+                onChange={(e) => setRole(e.target.value as 'carpenter' | 'supplier' | 'admin')}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
               >
                 <option value="carpenter">🪚 נגר (קונה)</option>

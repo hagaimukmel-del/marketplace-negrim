@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import type { UserRole } from '@/lib/types'
 
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname

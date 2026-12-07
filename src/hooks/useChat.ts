@@ -14,7 +14,7 @@ interface ChatState {
 
 const CHAT_STORAGE_KEY = 'negrim-chat-history'
 
-export function useChat(carpenterId: string) {
+export function useChat() {
   const [isOpen, setIsOpen] = useState(false)
   const [messages, setMessages] = useState<ChatState['messages']>([])
 

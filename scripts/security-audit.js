@@ -164,7 +164,7 @@ function main() {
     })
     report.summary.passed++
     console.log('✅ License check passed')
-  } catch (error) {
+  } catch {
     report.checks.push({
       name: '📜 License compliance',
       status: 'failed',

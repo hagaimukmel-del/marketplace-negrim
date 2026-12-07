@@ -12,7 +12,7 @@ const staging = createClient(STAGING_URL, STAGING_KEY);
 async function insertCarpenter() {
   console.log("📥 Inserting test carpenter...");
 
-  const { data, error } = await staging.from("carpenters").insert({
+  const { error } = await staging.from("carpenters").insert({
     business_name: "נגרייה בדיקה",
     token: "test-carpenter-demo",
   });

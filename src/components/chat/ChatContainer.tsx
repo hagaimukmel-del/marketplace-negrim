@@ -30,7 +30,35 @@ interface ChatContainerProps {
   askRef?: RefObject<((query: string) => void) | null>
 }
 
-export function ChatContainer({ isOpen, onClose, carpenterId, onSearch, askRef }: ChatContainerProps) {
+interface SpeechRecognitionResult {
+  isFinal: boolean
+  0: { transcript: string }
+}
+
+interface SpeechRecognitionEvent {
+  results: ArrayLike<SpeechRecognitionResult>
+}
+
+interface SpeechRecognitionLike {
+  lang: string
+  continuous: boolean
+  interimResults: boolean
+  onstart: (() => void) | null
+  onend: (() => void) | null
+  onresult: ((event: SpeechRecognitionEvent) => void) | null
+  start: () => void
+  stop: () => void
+}
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike
+
+function getSpeechRecognitionCtor(): SpeechRecognitionCtor | undefined {
+  if (typeof window === 'undefined') return undefined
+  const w = window as unknown as { SpeechRecognition?: SpeechRecognitionCtor; webkitSpeechRecognition?: SpeechRecognitionCtor }
+  return w.SpeechRecognition || w.webkitSpeechRecognition
+}
+
+export function ChatContainer({ isOpen, onClose, askRef }: ChatContainerProps) {
   const cart = useCart()
   const router = useRouter()
   const [messages, setMessages] = useState<Message[]>([])
@@ -46,35 +74,35 @@ export function ChatContainer({ isOpen, onClose, carpenterId, onSearch, askRef }
   // The latest handleSend, for the speech callbacks set up once on mount
   const sendRef = useRef<((text: string) => void) | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
-  const recognitionRef = useRef<any>(null)
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
   // The panel only renders once opened, so this never runs during server rendering
-  const [canListen] = useState(() => typeof window !== 'undefined' && Boolean((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition))
+  const [canListen] = useState(() => Boolean(getSpeechRecognitionCtor()))
 
   // Initialize Web Speech API
   useEffect(() => {
     if (!VOICE_READY) return
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+    const SpeechRecognition = getSpeechRecognitionCtor()
     if (SpeechRecognition) {
-      recognitionRef.current = new SpeechRecognition()
-      recognitionRef.current.lang = 'he-IL'
-      recognitionRef.current.continuous = false
-      recognitionRef.current.interimResults = true
+      const recognition = new SpeechRecognition()
+      recognition.lang = 'he-IL'
+      recognition.continuous = false
+      recognition.interimResults = true
 
       // What was said, final once the browser is sure of it. When the
       // carpenter stops talking it is sent, so speaking needs no extra tap.
       let spoken = ''
-      recognitionRef.current.onstart = () => {
+      recognition.onstart = () => {
         spoken = ''
         setIsListening(true)
       }
-      recognitionRef.current.onend = () => {
+      recognition.onend = () => {
         setIsListening(false)
         const text = spoken.trim()
         spoken = ''
         if (text) sendRef.current?.(text)
       }
 
-      recognitionRef.current.onresult = (event: any) => {
+      recognition.onresult = (event: SpeechRecognitionEvent) => {
         let transcript = ''
         let final = ''
         for (let i = 0; i < event.results.length; i++) {
@@ -84,6 +112,8 @@ export function ChatContainer({ isOpen, onClose, carpenterId, onSearch, askRef }
         if (transcript) setInput(transcript)
         if (final) spoken = final
       }
+
+      recognitionRef.current = recognition
     }
   }, [])
 

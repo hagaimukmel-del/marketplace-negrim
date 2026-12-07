@@ -5,7 +5,7 @@ import { getSessionCarpenter } from '@/lib/carpenter-auth'
 import { isTestName, sendEmail } from '@/lib/email'
 import { carpenterLoginHtml, carpenterLoginSubject } from '@/lib/emails/carpenter'
 import { findApprovedSupplierByEmail, sendSupplierLoginEmail } from '@/lib/supplier-login'
-import { checkRateLimit, getRateLimitHeaders, getClientIP, hashIdentifier } from '@/lib/rate-limit'
+import { checkRateLimit, getRateLimitHeaders, hashIdentifier } from '@/lib/rate-limit'
 
 const NEUTRAL = {
   ok: true,

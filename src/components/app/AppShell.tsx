@@ -82,7 +82,7 @@ export default function AppShell({
   children: React.ReactNode
 }) {
   const pathname = usePathname() ?? '/app'
-  const { isOpen, setIsOpen, messages } = useChat('demo')
+  const { isOpen, setIsOpen } = useChat()
   const [carpenterId, setCarpenterId] = useState('demo')
   const cart = useCart()
   const lines = cart.items.length

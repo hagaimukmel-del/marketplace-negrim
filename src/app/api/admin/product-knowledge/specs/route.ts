@@ -193,7 +193,7 @@ export async function PATCH(request: NextRequest) {
 
     const { data: spec, error } = await supabase
       .from('product_specifications')
-      .update(allowedUpdates as any)
+      .update(allowedUpdates)
       .eq('id', specId)
       .select()
       .single()
