@@ -1882,6 +1882,24 @@ export type Database = {
         }
         Relationships: []
       }
+      site_switches: {
+        Row: {
+          is_on: boolean
+          key: string
+          updated_at: string
+        }
+        Insert: {
+          is_on?: boolean
+          key: string
+          updated_at?: string
+        }
+        Update: {
+          is_on?: boolean
+          key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       supplier_billing: {
         Row: {
           ends_month: string | null

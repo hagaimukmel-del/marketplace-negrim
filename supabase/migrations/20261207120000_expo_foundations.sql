@@ -39,6 +39,11 @@
 --    images and mp4/mov/webm only. Uploads go straight to storage with a
 --    signed URL, never through the Vercel function body.
 --
+-- 9. site_switches: on/off switches the operator flips in /admin without a
+--    redeploy. 'expo_door' shows the exhibition's door in the carpenters'
+--    menu and opens /app/expo (owner, 2026-12-07: only while an edition runs).
+--    Off by default.
+--
 -- RLS on every new table with no policy: server only, through the service
 -- role, like orders and suppliers.
 
@@ -195,3 +200,14 @@ values (
   array['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime', 'video/webm']
 )
 on conflict (id) do nothing;
+
+-- 9 --------------------------------------------------------------------------
+create table if not exists public.site_switches (
+  key        text primary key,
+  is_on      boolean     not null default false,
+  updated_at timestamptz not null default now()
+);
+alter table public.site_switches enable row level security;
+
+insert into public.site_switches (key, is_on) values ('expo_door', false)
+on conflict (key) do nothing;

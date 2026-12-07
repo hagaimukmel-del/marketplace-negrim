@@ -67,6 +67,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin/carpenters', label: 'נגריות' },
     { href: '/admin/metzion', label: 'מציאון', count: openReports ?? 0 },
     { href: '/admin/work', label: 'עבודות', count: workReports ?? 0 },
+    { href: '/admin/expo', label: 'התערוכה' },
   ]
 
   return (

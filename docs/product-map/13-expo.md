@@ -9,19 +9,21 @@ edition: 26-28.1.2027, theme "חזרת התערוכות לישראל".
 Work plan (owner-approved 2026-12-06/07): https://claude.ai/artifact/6UExjGtmMWw6cswYxYaJVd
 
 ## Entry points
-- `/app/expo`: placeholder. 404 unless `EXPO_ENABLED=true`; the operator always sees it.
+- `/app/expo`: placeholder. 404 while the door is closed; the operator always sees it.
+- `/admin/expo`: the door switch (`site_switches.expo_door`). Open shows "התערוכה" at the top of the carpenters' menu and a strip on the phone; closed hides both and closes `/app/expo`.
 
 ## Code
 - `src/lib/expo.ts`: halls, media limits (video ≤10s, ≤50 images a stand, 15MB a file), stand
   readiness, supplier link check, edition phase. Client-safe.
-- `src/lib/expo-server.ts`: `expoEnabled()`.
+- `src/lib/expo-server.ts`: `expoDoorOpen()` / `setExpoDoor()`. Closed when the switch cannot be read.
+- `src/components/app/AppShell.tsx`: the door link, shown only while open.
 - `src/lib/app/catalog-server.ts` `loadProducts()` and `src/lib/offer.ts`: leave out suppliers with
   `hidden_from_site`.
 
 ## Data
 Migration `20261207120000_expo_foundations`: `suppliers.hidden_from_site`, `suppliers.kind`
 (`goods`/`service`), `expo_editions`, `expo_registrations`, `expo_stands`, `expo_items`,
-`expo_media` (image cap trigger, video ≤10s check), `expo_events`, storage bucket `expo-media`.
+`expo_media` (image cap trigger, video ≤10s check), `expo_events`, `site_switches` (`expo_door`), storage bucket `expo-media`.
 All server-only (RLS on, no policy).
 
 ## Rules & invariants

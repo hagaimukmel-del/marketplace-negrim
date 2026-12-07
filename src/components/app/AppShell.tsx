@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Bell, Briefcase, ClipboardList, FileText, Handshake, Home, LayoutGrid, MessageSquare, Recycle, Search, ShoppingBag, Store, UserRound } from 'lucide-react'
+import { Bell, Briefcase, ClipboardList, DoorOpen, FileText, Handshake, Home, LayoutGrid, MessageSquare, Recycle, Search, ShoppingBag, Store, UserRound } from 'lucide-react'
 import { useCart } from '@/lib/cart-context'
 import HomeScreenLaunch from './HomeScreenLaunch'
 import { LogoMark } from '@/components/brand/Logo'
@@ -61,6 +61,7 @@ export default function AppShell({
   signedIn,
   workOpen = false,
   jobsOpen = false,
+  expoOpen = false,
   children,
 }: {
   /** No carpentry signed in: the avatar becomes the way in. */
@@ -79,6 +80,8 @@ export default function AppShell({
   workOpen?: boolean
   /** דרושים is open (JOBS_BOARD_OPEN): drops "בהמשך" from its link. */
   jobsOpen?: boolean
+  /** The operator opened the exhibition's door (/admin/expo): shows it at the top of the menu. */
+  expoOpen?: boolean
   children: React.ReactNode
 }) {
   const pathname = usePathname() ?? '/app'
@@ -119,6 +122,18 @@ export default function AppShell({
         </Link>
         <nav className="grid gap-0.5" aria-label="ניווט ראשי">
           <SideLink href="/app" label="בית" active={is('/app')} icon={<Home size={19} />} />
+          {/* The exhibition's door: only while the operator keeps it open, so it never sits there between editions */}
+          {expoOpen && (
+            <Link
+              href="/app/expo"
+              aria-current={is('/app/expo') ? 'page' : undefined}
+              className={`my-1 flex items-center gap-2.5 rounded-[10px] bg-gradient-to-b from-[#FFB13B] to-[#F29A12] px-2.5 py-2 text-[15px] font-bold text-navy hover:brightness-105 ${is('/app/expo') ? 'ring-2 ring-white/70' : ''}`}
+            >
+              <DoorOpen size={19} className="shrink-0" />
+              <span className="whitespace-nowrap">התערוכה</span>
+              <span className="ms-auto rounded-full bg-navy/15 px-1.5 text-[11px] font-bold">פתוחה</span>
+            </Link>
+          )}
           {/* The work network stands out from the purchasing items: it is a different kind of place */}
           <Link
             href="/app/work"
@@ -188,6 +203,16 @@ export default function AppShell({
             </Link>
           )}
         </header>
+        {expoOpen && !is('/app/expo') && (
+          <Link
+            href="/app/expo"
+            className="flex items-center gap-2 bg-gradient-to-b from-[#FFB13B] to-[#F29A12] px-4 py-2 text-sm font-bold text-navy md:hidden"
+          >
+            <DoorOpen size={18} className="shrink-0" />
+            התערוכה פתוחה עכשיו
+            <span className="ms-auto">כניסה ←</span>
+          </Link>
+        )}
 
         {/* Desktop head */}
         <header className="sticky top-0 z-30 hidden items-center gap-3.5 border-b border-hair bg-warm px-7 py-3.5 md:flex">

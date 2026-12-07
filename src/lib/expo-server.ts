@@ -1,12 +1,30 @@
 import 'server-only'
 
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
+
+export const EXPO_DOOR_SWITCH = 'expo_door'
+
 /**
- * Whether the exhibition exists for anyone but the operator. Until it does,
- * /app/expo is not found for carpenters and suppliers and nothing links to it,
- * so the build can ship to main week by week without touching the live site.
- * Set EXPO_ENABLED=true on Vercel on the morning the first edition opens;
- * staging may set it earlier.
+ * Whether the exhibition's door is open: its link in the carpenters' menu and
+ * /app/expo itself. The operator opens and closes it with one button in
+ * /admin/expo (owner, 2026-12-07: the door shows only while an edition runs).
+ * Off by default, and off when the switch cannot be read (a database without
+ * the expo migration), so a problem here never opens the door by accident.
  */
-export function expoEnabled(): boolean {
-  return process.env.EXPO_ENABLED === 'true'
+export async function expoDoorOpen(): Promise<boolean> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('site_switches')
+    .select('is_on')
+    .eq('key', EXPO_DOOR_SWITCH)
+    .maybeSingle()
+  if (error || !data) return false
+  return data.is_on === true
+}
+
+/** Open or close the door. Callers check isAdmin() first. */
+export async function setExpoDoor(open: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { error } = await getSupabaseAdmin()
+    .from('site_switches')
+    .upsert({ key: EXPO_DOOR_SWITCH, is_on: open, updated_at: new Date().toISOString() })
+  return error ? { ok: false, error: error.message } : { ok: true }
 }
