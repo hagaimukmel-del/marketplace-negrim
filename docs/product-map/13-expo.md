@@ -61,5 +61,10 @@ Weeks 1-2 of 7: tables, hidden filter, door switch, edition form, the supplier's
 Do not apply the migration to production meanwhile. Decided 2026-12-09: only registered carpentries
 enter (no open viewing); videos up to 60 seconds and PDF catalogues, up to 5 a stand (migration
 `20261209170000_expo_video_60_catalogs`, on staging). Catalogue upload and display are not built yet.
+Decided 2026-12-09 (later): halls are **numbered** (אולם 1, 2, ...), not by product category, and
+every stand carries the supplier's name; one stand per supplier, no signposts in other halls. The
+code still has six category halls (`EXPO_HALLS`, the `expo_stands.hall` check, the hall picker in
+the stand editor): replace them when work resumes. Open: how many halls, and who places a supplier
+in a hall. Stand mockup: https://claude.ai/artifact/AyMMQQK8dHTUckcmxroQFz
 Next if resumed: the carpenter side (registration, map, halls, stand page). The migration must reach production before the code
 that filters on `hidden_from_site` is deployed.
