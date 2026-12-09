@@ -1,0 +1,124 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
+import { checkMedia } from '@/lib/expo'
+import { EXPO_BUCKET, mediaKindOf, mediaPath, ownsMediaPath, pathKind } from '@/lib/expo-stand'
+import { expoWriteContext, readJson } from '../context'
+
+const UUID = /^[0-9a-f-]{36}$/i
+
+/**
+ * Images and short videos for a stand, in two steps so the file never passes
+ * through the site's own server (Vercel caps a request body far below 15MB):
+ *   action 'sign':   the limits are checked and a one-time upload URL issued;
+ *   action 'commit': after the browser uploaded, the file is recorded. The
+ *                    database enforces the limits again (50 images, video 10s).
+ */
+export async function POST(request: NextRequest) {
+  const context = await expoWriteContext()
+  if ('error' in context) return context.error
+  const { supplier, edition } = context
+  const body = await readJson(request)
+  if (!body) return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 })
+
+  const type = typeof body.type === 'string' ? body.type : ''
+  const bytes = typeof body.bytes === 'number' ? body.bytes : 0
+  const durationSeconds = typeof body.duration_seconds === 'number' ? body.duration_seconds : null
+  const itemId = typeof body.item_id === 'string' && UUID.test(body.item_id) ? body.item_id : null
+  const kind = mediaKindOf(type)
+  const supabase = getSupabaseAdmin()
+
+  if (kind === 'video' && !itemId) return NextResponse.json({ error: 'סרטון שייך לפריט. בחרו פריט קודם' }, { status: 400 })
+  if (itemId) {
+    const { data: item } = await supabase
+      .from('expo_items')
+      .select('id')
+      .eq('id', itemId)
+      .eq('edition_id', edition.id)
+      .eq('supplier_id', supplier.id)
+      .maybeSingle()
+    if (!item) return NextResponse.json({ error: 'הפריט לא נמצא' }, { status: 404 })
+  }
+
+  const { count } = await supabase
+    .from('expo_media')
+    .select('id', { count: 'exact', head: true })
+    .eq('edition_id', edition.id)
+    .eq('supplier_id', supplier.id)
+    .eq('kind', 'image')
+  const check = checkMedia({ type, bytes, durationSeconds, imagesSoFar: count ?? 0 })
+  if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 })
+
+  if (body.action === 'sign') {
+    const path = mediaPath(edition.id, supplier.id, type)
+    if (!path) return NextResponse.json({ error: 'סוג קובץ לא נתמך' }, { status: 400 })
+    const { data, error } = await supabase.storage.from(EXPO_BUCKET).createSignedUploadUrl(path)
+    if (error || !data) return NextResponse.json({ error: error?.message ?? 'ההעלאה נכשלה' }, { status: 500 })
+    return NextResponse.json({ ok: true, path, token: data.token })
+  }
+
+  if (body.action === 'commit') {
+    const path = typeof body.path === 'string' ? body.path : ''
+    if (!ownsMediaPath(path, edition.id, supplier.id) || pathKind(path) !== kind) {
+      return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 })
+    }
+    const folder = path.slice(0, path.lastIndexOf('/'))
+    const name = path.slice(path.lastIndexOf('/') + 1)
+    const { data: listed } = await supabase.storage.from(EXPO_BUCKET).list(folder, { search: name, limit: 1 })
+    const stored = (listed ?? []).find((file) => file.name === name)
+    if (!stored) return NextResponse.json({ error: 'הקובץ לא הגיע. נסו שוב' }, { status: 400 })
+    const storedBytes = Number((stored.metadata as { size?: number } | null)?.size ?? bytes)
+
+    if (kind === 'video') {
+      // One video per item: a new one replaces the old.
+      const { data: old } = await supabase.from('expo_media').select('id, storage_path').eq('item_id', itemId as string).eq('kind', 'video')
+      if (old?.length) {
+        await supabase.from('expo_media').delete().in('id', old.map((row) => row.id))
+        await supabase.storage.from(EXPO_BUCKET).remove(old.map((row) => row.storage_path))
+      }
+    }
+
+    const { data, error } = await supabase
+      .from('expo_media')
+      .insert({
+        edition_id: edition.id,
+        supplier_id: supplier.id,
+        item_id: itemId,
+        kind: kind as 'image' | 'video',
+        storage_path: path,
+        bytes: storedBytes,
+        duration_seconds: kind === 'video' ? durationSeconds : null,
+        sort_order: count ?? 0,
+      })
+      .select('id')
+      .single()
+    if (error) {
+      await supabase.storage.from(EXPO_BUCKET).remove([path])
+      const limit = error.code === '23514'
+      return NextResponse.json({ error: limit ? 'עברתם את הגבול: עד 50 תמונות, סרטון עד 10 שניות' : error.message }, { status: limit ? 400 : 500 })
+    }
+    return NextResponse.json({ ok: true, id: data.id })
+  }
+
+  return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 })
+}
+
+export async function DELETE(request: NextRequest) {
+  const context = await expoWriteContext()
+  if ('error' in context) return context.error
+  const { supplier, edition } = context
+  const id = request.nextUrl.searchParams.get('id')
+  if (!id || !UUID.test(id)) return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 })
+  const supabase = getSupabaseAdmin()
+  const { data: row } = await supabase
+    .from('expo_media')
+    .select('id, storage_path')
+    .eq('id', id)
+    .eq('edition_id', edition.id)
+    .eq('supplier_id', supplier.id)
+    .maybeSingle()
+  if (!row) return NextResponse.json({ error: 'הקובץ לא נמצא' }, { status: 404 })
+  const { error } = await supabase.from('expo_media').delete().eq('id', row.id)
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  await supabase.storage.from(EXPO_BUCKET).remove([row.storage_path])
+  return NextResponse.json({ ok: true })
+}

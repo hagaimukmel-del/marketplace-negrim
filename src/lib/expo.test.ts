@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkMedia, cleanExternalUrl, editionPhase, EXPO_HALLS, EXPO_LIMITS, isHallKey, standGaps, standIsReady } from './expo'
+import { checkMedia, cleanExternalUrl, editionPhase, EXPO_HALLS, EXPO_LIMITS, isHallKey, israelInstant, israelParts, parseEditionInput, standGaps, standIsReady } from './expo'
 
 describe('exhibition media limits (owner, 2026-12-07)', () => {
   it('takes a video of up to 10 seconds', () => {
@@ -70,5 +70,52 @@ describe('halls', () => {
     expect(EXPO_HALLS.map((hall) => hall.key)).toEqual(['boards', 'hardware', 'adhesives', 'software', 'design', 'machines'])
     expect(isHallKey('hardware')).toBe(true)
     expect(isHallKey('kitchens')).toBe(false)
+  })
+})
+
+describe('edition times', () => {
+  it('reads Israeli winter time (UTC+2) for the first edition', () => {
+    expect(israelInstant('2027-01-26', '09:00')?.toISOString()).toBe('2027-01-26T07:00:00.000Z')
+  })
+
+  it('follows summer time', () => {
+    expect(israelInstant('2027-06-15', '09:00')?.toISOString()).toBe('2027-06-15T06:00:00.000Z')
+  })
+
+  it('round-trips through the form', () => {
+    expect(israelParts('2027-01-28T19:00:00.000Z')).toEqual({ date: '2027-01-28', time: '21:00' })
+  })
+
+  it('refuses malformed input', () => {
+    expect(israelInstant('26/01/2027', '09:00')).toBeNull()
+    expect(israelInstant('2027-01-26', '9')).toBeNull()
+  })
+})
+
+describe('the edition form', () => {
+  const base = { number: 1, opens_date: '2027-01-26', opens_time: '09:00', closes_date: '2027-01-28', closes_time: '21:00' }
+
+  it('accepts the first edition', () => {
+    const parsed = parseEditionInput({ ...base, theme: ' חזרת התערוכות לישראל ', supplier_signup_deadline: '2027-01-05' })
+    expect(parsed).toEqual({
+      ok: true,
+      value: {
+        number: 1,
+        theme: 'חזרת התערוכות לישראל',
+        opens_at: '2027-01-26T07:00:00.000Z',
+        closes_at: '2027-01-28T19:00:00.000Z',
+        supplier_signup_deadline: '2027-01-05',
+        stand_content_deadline: null,
+      },
+    })
+  })
+
+  it('refuses a close before the open', () => {
+    expect(parseEditionInput({ ...base, closes_date: '2027-01-25' }).ok).toBe(false)
+  })
+
+  it('refuses a bad number or deadline', () => {
+    expect(parseEditionInput({ ...base, number: 0 }).ok).toBe(false)
+    expect(parseEditionInput({ ...base, stand_content_deadline: 'soon' }).ok).toBe(false)
   })
 })

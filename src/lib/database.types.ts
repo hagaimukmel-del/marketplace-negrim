@@ -413,6 +413,344 @@ export type Database = {
         }
         Relationships: []
       }
+      expo_editions: {
+        Row: {
+          announce_at: string | null
+          closes_at: string
+          created_at: string
+          id: string
+          number: number
+          opens_at: string
+          stand_content_deadline: string | null
+          supplier_signup_deadline: string | null
+          theme: string | null
+          title: string
+        }
+        Insert: {
+          announce_at?: string | null
+          closes_at: string
+          created_at?: string
+          id?: string
+          number: number
+          opens_at: string
+          stand_content_deadline?: string | null
+          supplier_signup_deadline?: string | null
+          theme?: string | null
+          title?: string
+        }
+        Update: {
+          announce_at?: string | null
+          closes_at?: string
+          created_at?: string
+          id?: string
+          number?: number
+          opens_at?: string
+          stand_content_deadline?: string | null
+          supplier_signup_deadline?: string | null
+          theme?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
+      expo_events: {
+        Row: {
+          carpenter_id: string | null
+          created_at: string
+          edition_id: string
+          id: number
+          item_id: string | null
+          kind: string
+          meta: Json
+          product_id: string | null
+          supplier_id: string | null
+        }
+        Insert: {
+          carpenter_id?: string | null
+          created_at?: string
+          edition_id: string
+          id?: never
+          item_id?: string | null
+          kind: string
+          meta?: Json
+          product_id?: string | null
+          supplier_id?: string | null
+        }
+        Update: {
+          carpenter_id?: string | null
+          created_at?: string
+          edition_id?: string
+          id?: never
+          item_id?: string | null
+          kind?: string
+          meta?: Json
+          product_id?: string | null
+          supplier_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expo_events_edition_id_fkey"
+            columns: ["edition_id"]
+            isOneToOne: false
+            referencedRelation: "expo_editions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expo_events_carpenter_id_fkey"
+            columns: ["carpenter_id"]
+            isOneToOne: false
+            referencedRelation: "carpenters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expo_events_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expo_events_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "expo_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expo_events_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expo_items: {
+        Row: {
+          created_at: string
+          edition_id: string
+          explainer: string | null
+          id: string
+          product_id: string | null
+          sort_order: number
+          supplier_id: string
+          title_he: string | null
+          what_new: string | null
+        }
+        Insert: {
+          created_at?: string
+          edition_id: string
+          explainer?: string | null
+          id?: string
+          product_id?: string | null
+          sort_order?: number
+          supplier_id: string
+          title_he?: string | null
+          what_new?: string | null
+        }
+        Update: {
+          created_at?: string
+          edition_id?: string
+          explainer?: string | null
+          id?: string
+          product_id?: string | null
+          sort_order?: number
+          supplier_id?: string
+          title_he?: string | null
+          what_new?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expo_items_edition_id_fkey"
+            columns: ["edition_id"]
+            isOneToOne: false
+            referencedRelation: "expo_editions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expo_items_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expo_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expo_media: {
+        Row: {
+          bytes: number
+          created_at: string
+          duration_seconds: number | null
+          edition_id: string
+          id: string
+          item_id: string | null
+          kind: string
+          sort_order: number
+          storage_path: string
+          supplier_id: string
+        }
+        Insert: {
+          bytes: number
+          created_at?: string
+          duration_seconds?: number | null
+          edition_id: string
+          id?: string
+          item_id?: string | null
+          kind: string
+          sort_order?: number
+          storage_path: string
+          supplier_id: string
+        }
+        Update: {
+          bytes?: number
+          created_at?: string
+          duration_seconds?: number | null
+          edition_id?: string
+          id?: string
+          item_id?: string | null
+          kind?: string
+          sort_order?: number
+          storage_path?: string
+          supplier_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expo_media_edition_id_fkey"
+            columns: ["edition_id"]
+            isOneToOne: false
+            referencedRelation: "expo_editions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expo_media_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expo_media_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "expo_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expo_registrations: {
+        Row: {
+          business_type: string
+          carpenter_id: string
+          created_at: string
+          edition_id: string
+          id: string
+          looking_for: string[]
+          machines: string[]
+          makes: string[]
+          source: string | null
+        }
+        Insert: {
+          business_type?: string
+          carpenter_id: string
+          created_at?: string
+          edition_id: string
+          id?: string
+          looking_for?: string[]
+          machines?: string[]
+          makes?: string[]
+          source?: string | null
+        }
+        Update: {
+          business_type?: string
+          carpenter_id?: string
+          created_at?: string
+          edition_id?: string
+          id?: string
+          looking_for?: string[]
+          machines?: string[]
+          makes?: string[]
+          source?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expo_registrations_edition_id_fkey"
+            columns: ["edition_id"]
+            isOneToOne: false
+            referencedRelation: "expo_editions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expo_registrations_carpenter_id_fkey"
+            columns: ["carpenter_id"]
+            isOneToOne: false
+            referencedRelation: "carpenters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expo_stands: {
+        Row: {
+          booth_no: number | null
+          created_at: string
+          edition_id: string
+          external_url: string | null
+          hall: string
+          id: string
+          offer_text: string | null
+          opted_out: boolean
+          ready_at: string | null
+          supplier_id: string
+          updated_at: string
+        }
+        Insert: {
+          booth_no?: number | null
+          created_at?: string
+          edition_id: string
+          external_url?: string | null
+          hall: string
+          id?: string
+          offer_text?: string | null
+          opted_out?: boolean
+          ready_at?: string | null
+          supplier_id: string
+          updated_at?: string
+        }
+        Update: {
+          booth_no?: number | null
+          created_at?: string
+          edition_id?: string
+          external_url?: string | null
+          hall?: string
+          id?: string
+          offer_text?: string | null
+          opted_out?: boolean
+          ready_at?: string | null
+          supplier_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expo_stands_edition_id_fkey"
+            columns: ["edition_id"]
+            isOneToOne: false
+            referencedRelation: "expo_editions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expo_stands_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       import_batches: {
         Row: {
           changes: Json
@@ -2344,6 +2682,8 @@ export type Database = {
           pickup_address: string | null
           price_mode: string
           rating: number | null
+          hidden_from_site: boolean
+          kind: string
           sells_note: string | null
           source: string
           status: string
@@ -2380,6 +2720,8 @@ export type Database = {
           pickup_address?: string | null
           price_mode?: string
           rating?: number | null
+          hidden_from_site?: boolean
+          kind?: string
           sells_note?: string | null
           source?: string
           status?: string
@@ -2416,6 +2758,8 @@ export type Database = {
           pickup_address?: string | null
           price_mode?: string
           rating?: number | null
+          hidden_from_site?: boolean
+          kind?: string
           sells_note?: string | null
           source?: string
           status?: string

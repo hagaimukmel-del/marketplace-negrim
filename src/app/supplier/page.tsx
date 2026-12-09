@@ -334,6 +334,13 @@ export default async function SupplierHome({
     message: row.message,
   }))
 
+  const { data: siteRow, error: siteError } = await getSupabaseAdmin()
+    .from('suppliers')
+    .select('hidden_from_site')
+    .eq('id', supplier.id)
+    .maybeSingle()
+  const site = { ready: !siteError, hidden: Boolean(siteRow?.hidden_from_site) }
+
   const waiting = orders.filter((order) => order.status === 'pending').length
   const openQuotes = quotes.quotes.some((quote) => quote.state === 'requested')
   const initialTab: Tab = isTab(tab) ? tab : waiting > 0 || openQuotes ? 'orders' : 'products'
@@ -365,6 +372,7 @@ export default async function SupplierHome({
         order_cc_emails: orderCc.bySupplier.get(supplier.id) ?? [],
         price_mode: priceMode,
         contact,
+        site,
       }}
       products={products}
       deletedProducts={deletedProducts}

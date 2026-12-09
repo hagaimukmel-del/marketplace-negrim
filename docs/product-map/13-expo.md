@@ -10,12 +10,22 @@ Work plan (owner-approved 2026-12-06/07): https://claude.ai/artifact/6UExjGtmMWw
 
 ## Entry points
 - `/app/expo`: placeholder. 404 while the door is closed; the operator always sees it.
-- `/admin/expo`: the door switch (`site_switches.expo_door`). Open shows "התערוכה" at the top of the carpenters' menu and a strip on the phone; closed hides both and closes `/app/expo`.
+- `/admin/expo`: the door switch (`site_switches.expo_door`). Open shows "התערוכה" at the top of the carpenters' menu and a strip on the phone; closed hides both and closes `/app/expo`. Below it, the edition form (dates in Israeli time,
+deadlines). Creating an edition is what shows "תערוכה" in the suppliers' header.
+- `/supplier/expo`: the stand editor. Hall, exhibition offer (≤160), one https link, opt-out,
+  items ("חדש לתערוכה" ≤160, explainer ≤1200, up to 30), images (≤50 a stand) and one video
+  (≤10s) per item. Shown in the header only while an edition has not closed.
+- `/supplier?tab=business`: "נסתר מהאתר" switch (`suppliers.hidden_from_site`).
 
 ## Code
 - `src/lib/expo.ts`: halls, media limits (video ≤10s, ≤50 images a stand, 15MB a file), stand
   readiness, supplier link check, edition phase. Client-safe.
 - `src/lib/expo-server.ts`: `expoDoorOpen()` / `setExpoDoor()`. Closed when the switch cannot be read.
+- `src/lib/expo-stand.ts`: current edition, a supplier's stand, readiness refresh (also after a
+  logo or "מי אנחנו" change in the profile route), media paths.
+- `src/app/api/supplier/expo/{stand,items,media}`: the editor's writes. Media upload goes straight
+  to storage: `sign` issues a one-time URL, the browser uploads, `commit` records it.
+- `src/app/api/admin/expo/{door,editions}`: operator only.
 - `src/components/app/AppShell.tsx`: the door link, shown only while open.
 - `src/lib/app/catalog-server.ts` `loadProducts()` and `src/lib/offer.ts`: leave out suppliers with
   `hidden_from_site`.
@@ -36,5 +46,6 @@ All server-only (RLS on, no policy).
 - The info desk and "הסוכן שלי" are keyword rules, never called AI.
 
 ## Status
-Week 1 of 7: tables and the hidden filter. The migration must reach production before the code
+Weeks 1-2 of 7: tables, hidden filter, door switch, edition form, the supplier's stand editor.
+Next: the carpenter side (registration, map, halls, stand page). The migration must reach production before the code
 that filters on `hidden_from_site` is deployed.

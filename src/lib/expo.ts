@@ -116,3 +116,65 @@ export function editionPhase(edition: { opensAt: string; closesAt: string }, now
   if (t >= Date.parse(edition.closesAt)) return 'after'
   return 'open'
 }
+
+/** An Israeli wall-clock date and time ("2027-01-26", "09:00") as an instant. Follows summer time. */
+export function israelInstant(date: string, time: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null
+  const probe = new Date(`${date}T12:00:00Z`)
+  if (Number.isNaN(probe.getTime())) return null
+  const offset =
+    new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', timeZoneName: 'longOffset' })
+      .formatToParts(probe)
+      .find((part) => part.type === 'timeZoneName')
+      ?.value.replace('GMT', '') || '+02:00'
+  const instant = new Date(`${date}T${time}:00${offset}`)
+  return Number.isNaN(instant.getTime()) ? null : instant
+}
+
+/** The same instant back as Israeli date and time, for the admin form. */
+export function israelParts(iso: string): { date: string; time: string } {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jerusalem',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(iso))
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? ''
+  return { date: `${get('year')}-${get('month')}-${get('day')}`, time: `${get('hour')}:${get('minute')}` }
+}
+
+export interface EditionInput {
+  number: number
+  theme: string | null
+  opens_at: string
+  closes_at: string
+  supplier_signup_deadline: string | null
+  stand_content_deadline: string | null
+}
+
+/** The operator's edition form, checked. Times are Israeli wall-clock. */
+export function parseEditionInput(body: Record<string, unknown>): { ok: true; value: EditionInput } | { ok: false; error: string } {
+  const number = Number(body.number)
+  if (!Number.isInteger(number) || number < 1) return { ok: false, error: 'מספר מהדורה לא תקין' }
+  const str = (key: string) => (typeof body[key] === 'string' ? (body[key] as string).trim() : '')
+  const opens = israelInstant(str('opens_date'), str('opens_time') || '09:00')
+  const closes = israelInstant(str('closes_date'), str('closes_time') || '21:00')
+  if (!opens || !closes) return { ok: false, error: 'חסרים תאריכי פתיחה וסגירה' }
+  if (closes <= opens) return { ok: false, error: 'הסגירה חייבת להיות אחרי הפתיחה' }
+  const day = (key: string): string | null | 'invalid' => {
+    const value = str(key)
+    if (!value) return null
+    return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : 'invalid'
+  }
+  const signup = day('supplier_signup_deadline')
+  const content = day('stand_content_deadline')
+  if (signup === 'invalid' || content === 'invalid') return { ok: false, error: 'תאריך יעד לא תקין' }
+  const theme = str('theme').slice(0, 120) || null
+  return {
+    ok: true,
+    value: { number, theme, opens_at: opens.toISOString(), closes_at: closes.toISOString(), supplier_signup_deadline: signup, stand_content_deadline: content },
+  }
+}

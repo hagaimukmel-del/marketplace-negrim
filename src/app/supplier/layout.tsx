@@ -8,6 +8,7 @@ import { kickReminders } from '@/lib/reminders'
 import { emailProblemFor } from '@/lib/email-delivery'
 import EmailProblemBanner from '@/components/EmailProblemBanner'
 import { jobsBoardOpen } from '@/lib/jobs-server'
+import { loadCurrentEdition } from '@/lib/expo-stand'
 import SupplierNav from './SupplierNav'
 import TermsGate from '@/components/TermsGate'
 
@@ -31,13 +32,15 @@ export const dynamic = 'force-dynamic'
 export default async function SupplierLayout({ children }: { children: React.ReactNode }) {
   const [supplier, admin] = await Promise.all([getSessionSupplier(), isAdminLookingAtSupplier()])
   const needsTerms = supplier && !admin && !acceptedCurrentTerms(supplier.terms_version)
-  const [unread, notifications, emailProblem] = supplier
+  const [unread, notifications, emailProblem, edition] = supplier
     ? await Promise.all([
         unreadCount({ side: 'supplier', id: supplier.id }),
         unreadNotificationCount({ side: 'supplier', id: supplier.id }),
         emailProblemFor(supplier.email),
+        // No edition yet (or no expo tables) hides the link.
+        loadCurrentEdition().catch(() => null),
       ])
-    : [0, 0, null]
+    : [0, 0, null, null]
 
   // Retries due in the email outbox go out while people use the site.
   kickOutbox()
@@ -51,7 +54,7 @@ export default async function SupplierLayout({ children }: { children: React.Rea
             : `מצב אדמין — אתה מנהל את הממשק של ${supplier.company_name}. שינויים כאן נשמרים אצלו.`}
         </div>
       )}
-      {supplier && <SupplierNav company={supplier.company_name} logo={supplier.logo_url} unread={unread} notifications={notifications} jobsOpen={jobsBoardOpen()} />}
+      {supplier && <SupplierNav company={supplier.company_name} logo={supplier.logo_url} unread={unread} notifications={notifications} jobsOpen={jobsBoardOpen()} expo={Boolean(edition)} />}
       {emailProblem && <EmailProblemBanner problem={emailProblem} fixHref="/supplier?tab=business" />}
       <main className="w-full flex-1 px-4 py-5">
         <div className="mx-auto max-w-4xl">{children}</div>
