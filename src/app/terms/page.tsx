@@ -5,6 +5,7 @@ import { OPERATOR, TERMS_UPDATED_LABEL, TERMS_VERSION } from '@/lib/terms'
 import { RETENTION_MONTHS } from '@/lib/carpenter-deletion'
 import { OUTBOX_RETENTION_MONTHS } from '@/lib/outbox'
 import { PILOT_FREE_LABEL } from '@/lib/supplier-plans'
+import { EXPO_SURVEY_RETENTION_MONTHS } from '@/lib/expo-survey'
 import Logo from '@/components/brand/Logo'
 
 export const metadata: Metadata = {
@@ -425,6 +426,16 @@ export default function TermsPage() {
             ידי שירות הזיהוי של הדפדפן או של מערכת ההפעלה במכשיר שלו. שירות כזה עשוי לשלוח את
             ההקלטה לשרתים של יצרן הדפדפן (למשל Google או Apple), לפי תנאי הפרטיות שלו. אל האתר
             מגיע רק הטקסט.
+          </p>
+          <p>
+            <strong>סקר התערוכה המתוכננת.</strong> בעמודי בדיקת הביקוש לתערוכת הנגרות אפשר להצביע
+            בלי להירשם לאתר. נשמרים התשובה, שאלות ההמשך, מאיזה קישור הגיע המבקר (מקור הקמפיין),
+            ומזהה אקראי שנשמר בדפדפן כדי שהצבעה חוזרת תעדכן את הקודמת. כתובת ה-IP נשמרת רק בצורה
+            מוצפנת חד־כיוונית, לצורך הגבלת שימוש לרעה. מי שבוחר להשאיר פרטים (שם, עסק, טלפון או
+            מייל) מוסר אותם מרצונו. אם סימן את תיבת ההסכמה, המפעילה תיצור איתו קשר בנושא התערוכה
+            בלבד, ונשמרים מועד ההסכמה ונוסחה. הפרטים אינם מועברים לספקים או לנגריות, ואינם נשלחים
+            לשירותי אנליטיקה חיצוניים. המידע נשמר עד {EXPO_SURVEY_RETENTION_MONTHS} חודשים מסיום
+            הבדיקה, ואז נמחק.
           </p>
           <p>
             <strong>אבטחה.</strong> המפעילה נוקטת אמצעים מקובלים להגנה על המידע: הגישה למסד הנתונים
