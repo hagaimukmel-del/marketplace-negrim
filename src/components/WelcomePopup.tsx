@@ -11,9 +11,10 @@ const FEEDBACK_EMAIL = 'nagarim.b2b@gmail.com'
 /**
  * Areas the welcome is not for: the operator's console, the supplier's
  * console (the "free for everyone" line is written to carpenters), and the
- * printable purchase-order and quote documents.
+ * printable purchase-order and quote documents, and the exhibition demand-check
+ * pages, whose visitors came for one question from a campaign link.
  */
-const SKIP_PREFIXES = ['/admin', '/supplier', '/doc']
+const SKIP_PREFIXES = ['/admin', '/supplier', '/doc', '/expo']
 
 function seenThisVisit(): boolean {
   try {

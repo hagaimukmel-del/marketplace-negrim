@@ -413,6 +413,171 @@ export type Database = {
         }
         Relationships: []
       }
+      expo_survey_events: {
+        Row: {
+          answer: string | null
+          audience: string | null
+          created_at: string
+          detail: string | null
+          event: string
+          id: number
+          ip_hash: string | null
+          is_test: boolean
+          page: string | null
+          utm_campaign: string | null
+          utm_content: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          visitor_id: string
+        }
+        Insert: {
+          answer?: string | null
+          audience?: string | null
+          created_at?: string
+          detail?: string | null
+          event: string
+          id?: number
+          ip_hash?: string | null
+          is_test?: boolean
+          page?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          visitor_id: string
+        }
+        Update: {
+          answer?: string | null
+          audience?: string | null
+          created_at?: string
+          detail?: string | null
+          event?: string
+          id?: number
+          ip_hash?: string | null
+          is_test?: boolean
+          page?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          visitor_id?: string
+        }
+        Relationships: []
+      }
+      expo_survey_responses: {
+        Row: {
+          admin_note: string | null
+          answer: string
+          audience: string
+          business_name: string | null
+          consent_at: string | null
+          consent_version: string | null
+          contact_name: string | null
+          created_at: string
+          email: string | null
+          field: string | null
+          id: string
+          interests: string[]
+          ip_hash: string | null
+          is_test: boolean
+          landing_page: string | null
+          notes: string | null
+          phone: string | null
+          reason_other: string | null
+          reasons: string[]
+          saw_about: boolean
+          status: string
+          updated_at: string
+          utm_campaign: string | null
+          utm_content: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          visitor_id: string
+          wants_to_show: string | null
+          wants_updates: boolean
+        }
+        Insert: {
+          admin_note?: string | null
+          answer: string
+          audience: string
+          business_name?: string | null
+          consent_at?: string | null
+          consent_version?: string | null
+          contact_name?: string | null
+          created_at?: string
+          email?: string | null
+          field?: string | null
+          id?: string
+          interests?: string[]
+          ip_hash?: string | null
+          is_test?: boolean
+          landing_page?: string | null
+          notes?: string | null
+          phone?: string | null
+          reason_other?: string | null
+          reasons?: string[]
+          saw_about?: boolean
+          status?: string
+          updated_at?: string
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          visitor_id: string
+          wants_to_show?: string | null
+          wants_updates?: boolean
+        }
+        Update: {
+          admin_note?: string | null
+          answer?: string
+          audience?: string
+          business_name?: string | null
+          consent_at?: string | null
+          consent_version?: string | null
+          contact_name?: string | null
+          created_at?: string
+          email?: string | null
+          field?: string | null
+          id?: string
+          interests?: string[]
+          ip_hash?: string | null
+          is_test?: boolean
+          landing_page?: string | null
+          notes?: string | null
+          phone?: string | null
+          reason_other?: string | null
+          reasons?: string[]
+          saw_about?: boolean
+          status?: string
+          updated_at?: string
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          visitor_id?: string
+          wants_to_show?: string | null
+          wants_updates?: boolean
+        }
+        Relationships: []
+      }
+      expo_survey_targets: {
+        Row: {
+          key: string
+          target: number
+          updated_at: string
+        }
+        Insert: {
+          key: string
+          target: number
+          updated_at?: string
+        }
+        Update: {
+          key?: string
+          target?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       import_batches: {
         Row: {
           changes: Json
