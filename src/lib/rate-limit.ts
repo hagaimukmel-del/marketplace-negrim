@@ -17,6 +17,8 @@ const config = {
   message: { maxAttempts: 60, windowMs: 60 * 60 * 1000 }, // 60 messages per hour, per carpentry or supplier (key 'msg:<id>')
   supplierLink: { maxAttempts: 5, windowMs: 15 * 60 * 1000 }, // 5 supplier sign-in links per 15 minutes, per network
   supplierJoin: { maxAttempts: 5, windowMs: 60 * 60 * 1000 }, // 5 supplier applications per hour, per network
+  expoVote: { maxAttempts: 20, windowMs: 60 * 60 * 1000 }, // exhibition demand check: 20 votes or detail saves per hour, per network
+  expoEvent: { maxAttempts: 300, windowMs: 60 * 60 * 1000 }, // exhibition demand check: 300 measurement events per hour, per network
 }
 
 /** The limit itself, for the shared check in rate-limit-shared.ts. */
