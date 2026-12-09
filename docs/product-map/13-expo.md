@@ -46,6 +46,15 @@ All server-only (RLS on, no policy).
 - No prices anywhere in the exhibition; pilot is free ("כרגע חינם עד סיום הפיילוט").
 - The info desk and "הסוכן שלי" are keyword rules, never called AI.
 
+## Halls (owner, 2026-12-09, supersedes the six category halls)
+- Halls are numbered (אולם 1, אולם 2, ...), not by product category. Each stand is one supplier and
+  carries the supplier's name. A supplier has exactly one stand, in one hall, and shows all its
+  products there; it does not appear in other halls.
+- Planned build (when the exhibition resumes): the supplier no longer picks a hall. A stand gets
+  its hall and booth number automatically in the order stands become ready, a fixed number of
+  booths per hall, and the operator can move a stand in /admin/expo. `expo_stands.hall` becomes a
+  hall number (migration), the hall picker leaves the stand editor, and `EXPO_HALLS` is dropped.
+
 ## Status
 Weeks 1-2 of 7: tables, hidden filter, door switch, edition form, the supplier's stand editor.
 **Paused after week 2 (owner, 2026-12-09)** until the 14-day demand test (T-039, PR 97) has results.
