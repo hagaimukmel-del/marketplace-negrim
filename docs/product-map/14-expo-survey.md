@@ -43,13 +43,15 @@ RLS on, no policy: service role only, no public read.
   fingerprinting. IPs are stored only as a salted hash for rate limiting.
 - Bots: honeypot, minimum time on page, same-origin check, 8 KB body cap, 20 votes and 300 events
   an hour per IP hash. A bot gets `ok` and nothing is saved.
+- Privacy: a paragraph in `/terms#privacy`; data kept `EXPO_SURVEY_RETENTION_MONTHS` (6) after
+  the check ends, then deleted by hand.
 - No date, no visitor numbers, no AI agent and no payments in the copy.
 - While the switch is off, the public gets 404; the operator sees the pages with a preview strip,
   and the operator's own votes are saved with `is_test=true` and left out of the report.
 
 ## Status
-Built on 2026-12-09 and tested end to end against a local database. Migration not applied yet,
-switch off. See T-039.
+Built on 2026-12-09, merged in PR #97, tested end to end against a local database. Migration not
+applied yet, switch off. See T-039.
 
 ## Open tasks
 T-039

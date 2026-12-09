@@ -125,6 +125,9 @@ export function isTargetKey(value: unknown): value is TargetKey {
 export const CONSENT_TEXT = 'אני מסכים ש-NAGARIM B2B תיצור איתי קשר בנושא תערוכת הנגרות המתוכננת.'
 export const CONSENT_VERSION = 'expo-2026-12-v1'
 
+/** Months the survey data is kept after the check ends (owner, 2026-12-09). Shown in /terms#privacy. */
+export const EXPO_SURVEY_RETENTION_MONTHS = 6
+
 /** Events the browser may report. Votes and contact are recorded by the server itself. */
 export const CLIENT_EVENTS = [
   'expo_landing_view',
