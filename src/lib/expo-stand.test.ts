@@ -17,7 +17,6 @@ describe('expo media paths', () => {
 
   it('refuses a type the bucket does not take', () => {
     expect(mediaPath(EDITION, SUPPLIER, 'image/gif')).toBeNull()
-    expect(mediaPath(EDITION, SUPPLIER, 'application/pdf')).toBeNull()
   })
 
   it('does not let one supplier commit another supplier\'s file', () => {
@@ -40,6 +39,7 @@ describe('expo media paths', () => {
   it('reads the kind back from the issued path', () => {
     expect(pathKind(mediaPath(EDITION, SUPPLIER, 'image/jpeg')!)).toBe('image')
     expect(pathKind(mediaPath(EDITION, SUPPLIER, 'video/webm')!)).toBe('video')
+    expect(pathKind(mediaPath(EDITION, SUPPLIER, 'application/pdf')!)).toBe('catalog')
     expect(pathKind('a/b/c.svg')).toBeNull()
   })
 })

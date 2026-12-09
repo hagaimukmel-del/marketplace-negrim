@@ -2,7 +2,7 @@ import 'server-only'
 
 import { randomUUID } from 'node:crypto'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
-import { EXPO_IMAGE_TYPES, EXPO_VIDEO_TYPES, standGaps, type HallKey, type ReadinessGap } from '@/lib/expo'
+import { EXPO_CATALOG_TYPES, EXPO_IMAGE_TYPES, EXPO_VIDEO_TYPES, type MediaKind, standGaps, type HallKey, type ReadinessGap } from '@/lib/expo'
 
 /**
  * A supplier's stand in one edition: the data behind /supplier/expo and the
@@ -11,6 +11,7 @@ import { EXPO_IMAGE_TYPES, EXPO_VIDEO_TYPES, standGaps, type HallKey, type Readi
  */
 
 export const EXPO_BUCKET = 'expo-media'
+export type { MediaKind }
 
 export interface ExpoEdition {
   id: string
@@ -36,7 +37,7 @@ export interface StandItem {
 export interface StandMedia {
   id: string
   itemId: string | null
-  kind: 'image' | 'video'
+  kind: MediaKind
   url: string
   durationSeconds: number | null
 }
@@ -53,6 +54,7 @@ export interface SupplierStand {
   items: StandItem[]
   media: StandMedia[]
   imageCount: number
+  catalogCount: number
 }
 
 function toEdition(row: {
@@ -145,7 +147,7 @@ export async function loadSupplierStand(edition: ExpoEdition, supplier: { id: st
   const standMedia: StandMedia[] = (media ?? []).map((row) => ({
     id: row.id,
     itemId: row.item_id,
-    kind: row.kind === 'video' ? 'video' : 'image',
+    kind: row.kind === 'video' || row.kind === 'catalog' ? row.kind : 'image',
     url: publicMediaUrl(row.storage_path),
     durationSeconds: row.duration_seconds == null ? null : Number(row.duration_seconds),
   }))
@@ -162,6 +164,7 @@ export async function loadSupplierStand(edition: ExpoEdition, supplier: { id: st
     items: standItems,
     media: standMedia,
     imageCount: standMedia.filter((m) => m.kind === 'image').length,
+    catalogCount: standMedia.filter((m) => m.kind === 'catalog').length,
   }
 }
 
@@ -207,6 +210,7 @@ const EXTENSION: Record<string, string> = {
   'video/mp4': 'mp4',
   'video/quicktime': 'mov',
   'video/webm': 'webm',
+  'application/pdf': 'pdf',
 }
 
 /** Where one upload goes: under the edition and the supplier, so a commit can check whose it is. */
@@ -218,20 +222,22 @@ export function mediaPath(editionId: string, supplierId: string, type: string): 
 
 /** A path this supplier may commit: its own folder in this edition, a name we would have issued. */
 export function ownsMediaPath(path: string, editionId: string, supplierId: string): boolean {
-  const pattern = new RegExp(`^${editionId}/${supplierId}/[0-9a-f-]{36}\\.(jpg|png|webp|mp4|mov|webm)$`)
+  const pattern = new RegExp(`^${editionId}/${supplierId}/[0-9a-f-]{36}\\.(jpg|png|webp|mp4|mov|webm|pdf)$`)
   return pattern.test(path)
 }
 
-export function mediaKindOf(type: string): 'image' | 'video' | null {
+export function mediaKindOf(type: string): MediaKind | null {
   if ((EXPO_IMAGE_TYPES as readonly string[]).includes(type)) return 'image'
   if ((EXPO_VIDEO_TYPES as readonly string[]).includes(type)) return 'video'
+  if ((EXPO_CATALOG_TYPES as readonly string[]).includes(type)) return 'catalog'
   return null
 }
 
 /** Image or video by the extension we issued, so a commit cannot relabel an upload. */
-export function pathKind(path: string): 'image' | 'video' | null {
+export function pathKind(path: string): MediaKind | null {
   const extension = path.slice(path.lastIndexOf('.') + 1)
   if (['jpg', 'png', 'webp'].includes(extension)) return 'image'
   if (['mp4', 'mov', 'webm'].includes(extension)) return 'video'
+  if (extension === 'pdf') return 'catalog'
   return null
 }

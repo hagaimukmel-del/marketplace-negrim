@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { checkMedia, EXPO_LIMITS } from '@/lib/expo'
-import { EXPO_BUCKET, mediaKindOf, mediaPath, ownsMediaPath, pathKind } from '@/lib/expo-stand'
+import { EXPO_BUCKET, mediaKindOf, mediaPath, ownsMediaPath, pathKind, type MediaKind } from '@/lib/expo-stand'
 import { expoWriteContext, readJson } from '../context'
 
 const UUID = /^[0-9a-f-]{36}$/i
@@ -28,6 +28,7 @@ export async function POST(request: NextRequest) {
   const supabase = getSupabaseAdmin()
 
   if (kind === 'video' && !itemId) return NextResponse.json({ error: 'סרטון שייך לפריט. בחרו פריט קודם' }, { status: 400 })
+  if (kind === 'catalog' && itemId) return NextResponse.json({ error: 'קטלוג שייך לביתן, לא לפריט' }, { status: 400 })
   if (itemId) {
     const { data: item } = await supabase
       .from('expo_items')
@@ -39,13 +40,17 @@ export async function POST(request: NextRequest) {
     if (!item) return NextResponse.json({ error: 'הפריט לא נמצא' }, { status: 404 })
   }
 
-  const { count } = await supabase
-    .from('expo_media')
-    .select('id', { count: 'exact', head: true })
-    .eq('edition_id', edition.id)
-    .eq('supplier_id', supplier.id)
-    .eq('kind', 'image')
-  const check = checkMedia({ type, bytes, durationSeconds, imagesSoFar: count ?? 0 })
+  const countOf = async (k: 'image' | 'catalog') =>
+    (
+      await supabase
+        .from('expo_media')
+        .select('id', { count: 'exact', head: true })
+        .eq('edition_id', edition.id)
+        .eq('supplier_id', supplier.id)
+        .eq('kind', k)
+    ).count ?? 0
+  const [count, catalogs] = await Promise.all([countOf('image'), countOf('catalog')])
+  const check = checkMedia({ type, bytes, durationSeconds, imagesSoFar: count, catalogsSoFar: catalogs })
   if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 })
 
   if (body.action === 'sign') {
@@ -83,18 +88,18 @@ export async function POST(request: NextRequest) {
         edition_id: edition.id,
         supplier_id: supplier.id,
         item_id: itemId,
-        kind: kind as 'image' | 'video',
+        kind: kind as MediaKind,
         storage_path: path,
         bytes: storedBytes,
         duration_seconds: kind === 'video' ? durationSeconds : null,
-        sort_order: count ?? 0,
+        sort_order: kind === 'catalog' ? catalogs : count,
       })
       .select('id')
       .single()
     if (error) {
       await supabase.storage.from(EXPO_BUCKET).remove([path])
       const limit = error.code === '23514'
-      return NextResponse.json({ error: limit ? `עברתם את הגבול: עד ${EXPO_LIMITS.imagesPerStand} תמונות, סרטון עד ${EXPO_LIMITS.videoMaxSeconds} שניות` : error.message }, { status: limit ? 400 : 500 })
+      return NextResponse.json({ error: limit ? `עברתם את הגבול: עד ${EXPO_LIMITS.imagesPerStand} תמונות ו-${EXPO_LIMITS.catalogsPerStand} קטלוגים, סרטון עד ${EXPO_LIMITS.videoMaxSeconds} שניות` : error.message }, { status: limit ? 400 : 500 })
     }
     return NextResponse.json({ ok: true, id: data.id })
   }

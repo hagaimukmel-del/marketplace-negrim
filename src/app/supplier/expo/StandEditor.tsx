@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, ImagePlus, Trash2, Video } from 'lucide-react'
+import { Check, FileText, ImagePlus, Trash2, Video } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { downscaleImage } from '@/lib/image-downscale'
 import { checkMedia, EXPO_HALLS, EXPO_LIMITS, EXPO_TITLE, type ReadinessGap } from '@/lib/expo'
@@ -80,6 +80,7 @@ export default function StandEditor({
   const [pick, setPick] = useState('')
   const [freeTitle, setFreeTitle] = useState('')
   const galleryInput = useRef<HTMLInputElement>(null)
+  const catalogInput = useRef<HTMLInputElement>(null)
 
   const run = async (key: string, work: () => Promise<unknown>, done?: string) => {
     setBusy(key)
@@ -97,11 +98,17 @@ export default function StandEditor({
 
   const upload = async (file: File, itemId: string | null, imagesSoFar: number) => {
     const isVideo = file.type.startsWith('video/')
-    const ready = isVideo ? file : await downscaleImage(file)
+    const isPdf = file.type === 'application/pdf'
+    const ready = isVideo || isPdf ? file : await downscaleImage(file)
     const durationSeconds = isVideo ? await videoSeconds(file) : null
-    const check = checkMedia({ type: ready.type, bytes: ready.size, durationSeconds, imagesSoFar })
+    const check = checkMedia({ type: ready.type, bytes: ready.size, durationSeconds, imagesSoFar, catalogsSoFar: stand.catalogCount })
     if (!check.ok) throw new Error(check.error)
-    const meta = { type: ready.type, bytes: ready.size, duration_seconds: durationSeconds, item_id: itemId }
+    const meta = {
+      type: ready.type,
+      bytes: ready.size,
+      duration_seconds: durationSeconds,
+      item_id: itemId,
+    }
     const signed = await send('/api/supplier/expo/media', 'POST', { action: 'sign', ...meta })
     const path = signed.path as string
     const { error } = await supabase.storage.from('expo-media').uploadToSignedUrl(path, signed.token as string, ready, {
@@ -111,16 +118,16 @@ export default function StandEditor({
     await send('/api/supplier/expo/media', 'POST', { action: 'commit', path, ...meta })
   }
 
-  const uploadMany = (files: FileList | null, itemId: string | null) => {
+  const uploadMany = (files: FileList | null, itemId: string | null, key?: string) => {
     if (!files?.length) return
     const list = Array.from(files)
     void run(
-      itemId ? `media-${itemId}` : 'gallery',
+      key ?? (itemId ? `media-${itemId}` : 'gallery'),
       async () => {
         let count = stand.imageCount
         for (const file of list) {
           await upload(file, itemId, count)
-          if (!file.type.startsWith('video/')) count += 1
+          if (file.type.startsWith('image/')) count += 1
         }
       },
       list.length > 1 ? `${list.length} קבצים הועלו` : 'הקובץ הועלה',
@@ -334,7 +341,61 @@ export default function StandEditor({
           >
             <ImagePlus size={18} /> {busy === 'gallery' ? 'מעלה...' : 'הוספת תמונות'}
           </button>
-          <MediaGrid media={stand.media.filter((m) => m.itemId === null)} busy={busy} onDelete={(id) => run(`media-del-${id}`, () => send(`/api/supplier/expo/media?id=${id}`, 'DELETE'))} />
+          <MediaGrid media={stand.media.filter((m) => m.itemId === null && m.kind === 'image')} busy={busy} onDelete={(id) => run(`media-del-${id}`, () => send(`/api/supplier/expo/media?id=${id}`, 'DELETE'))} />
+        </section>
+      )}
+
+      {stand.hall && (
+        <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+          <div className="flex items-center gap-3">
+            <h2 className="flex-1 text-lg font-bold text-stone-900">קטלוגים להורדה</h2>
+            <span className="tnum text-sm font-bold text-stone-600">
+              {stand.catalogCount} מתוך {EXPO_LIMITS.catalogsPerStand}
+            </span>
+          </div>
+          <p className="text-sm text-stone-600">קובצי PDF עד {EXPO_LIMITS.largeFileMaxBytes / 1024 / 1024}MB. נגריות יוכלו לפתוח ולהוריד אותם מהביתן.</p>
+          <input
+            ref={catalogInput}
+            type="file"
+            accept="application/pdf"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              uploadMany(e.target.files, null, 'catalog')
+              e.target.value = ''
+            }}
+          />
+          <button
+            type="button"
+            disabled={busy !== null || stand.catalogCount >= EXPO_LIMITS.catalogsPerStand}
+            onClick={() => catalogInput.current?.click()}
+            className="inline-flex h-11 items-center gap-2 rounded-xl border border-stone-300 px-4 font-bold text-stone-800 disabled:opacity-50"
+          >
+            <FileText size={18} /> {busy === 'catalog' ? 'מעלה...' : 'הוספת קטלוג'}
+          </button>
+          {stand.catalogCount > 0 && (
+            <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200">
+              {stand.media
+                .filter((m) => m.kind === 'catalog')
+                .map((m, index) => (
+                  <li key={m.id} className="flex items-center gap-3 px-3 py-2">
+                    <FileText size={18} className="shrink-0 text-red-700" />
+                    <a href={m.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate font-semibold text-stone-800 underline">
+                      קטלוג {index + 1}
+                    </a>
+                    <button
+                      type="button"
+                      aria-label="מחיקת הקטלוג"
+                      disabled={busy !== null}
+                      onClick={() => run(`media-del-${m.id}`, () => send(`/api/supplier/expo/media?id=${m.id}`, 'DELETE'))}
+                      className="grid h-9 w-9 place-items-center rounded-lg text-stone-500 hover:bg-stone-100"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          )}
         </section>
       )}
 
