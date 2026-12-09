@@ -60,6 +60,11 @@ export interface SupplierProfile {
    * ready is false on a database without migration 20261112130000.
    */
   contact: { ready: boolean; confirmedAt: string | null; phone: string | null; whatsapp: string | null }
+  /**
+   * "נסתר מהאתר": in the exhibition, out of the catalogue, search and supplier
+   * list. ready is false on a database without migration 20261207120000.
+   */
+  site: { ready: boolean; hidden: boolean }
 }
 
 export interface ProductItem {

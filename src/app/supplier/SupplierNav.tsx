@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Bell, Briefcase, LogOut, MessageSquare, Recycle, Store } from 'lucide-react'
+import { Bell, Briefcase, DoorOpen, LogOut, MessageSquare, Recycle, Store } from 'lucide-react'
 import { LogoMark } from '@/components/brand/Logo'
 
 /**
@@ -19,7 +19,10 @@ export default function SupplierNav({
   unread,
   notifications,
   jobsOpen = false,
+  expo = false,
 }: {
+  /** An exhibition edition is coming up or running: the stand editor is open. */
+  expo?: boolean
   /** דרושים is open (JOBS_BOARD_OPEN); until then its link says בהמשך. */
   jobsOpen?: boolean
   company: string
@@ -70,10 +73,20 @@ export default function SupplierNav({
           ספק
         </span>
 
+        {expo && (
+          <Link
+            href="/supplier/expo"
+            aria-label="הביתן שלי בתערוכה"
+            className="ms-auto flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-orange-300 bg-orange-50 px-2.5 text-sm font-semibold text-orange-900 hover:bg-orange-100"
+          >
+            <DoorOpen size={18} />
+            <span className="hidden sm:inline">תערוכה</span>
+          </Link>
+        )}
         <Link
           href="/supplier/metzion"
           aria-label="המציאון: המודעות שלי"
-          className="ms-auto flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-stone-200 px-2.5 text-sm font-semibold text-stone-700 hover:bg-stone-50"
+          className={`${expo ? '' : 'ms-auto '}flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-stone-200 px-2.5 text-sm font-semibold text-stone-700 hover:bg-stone-50`}
         >
           <Recycle size={18} />
           <span className="hidden sm:inline">מציאון</span>

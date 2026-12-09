@@ -6,6 +6,7 @@ import { PAYMENT_TERMS } from '@/app/supplier/types'
 import { isRegionKey } from '@/lib/regions'
 import type { Database } from '@/lib/database.types'
 import { cleanOrderCc } from '@/lib/order-recipients'
+import { refreshCurrentReadiness } from '@/lib/expo-stand'
 import { formatPhone, isMobilePhone, nationalPhone, validPhoneKey } from '@/lib/phone'
 
 type SupplierUpdate = Database['public']['Tables']['suppliers']['Update']
@@ -91,6 +92,7 @@ export async function PATCH(request: NextRequest) {
         .eq('id', supplier.id)
       if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
+      await refreshCurrentReadiness(supplier.id)
       return NextResponse.json({ ok: true, logo_url: publicUrl })
     }
 
@@ -167,6 +169,22 @@ export async function PATCH(request: NextRequest) {
         (term): term is string => typeof term === 'string' && allowed.includes(term)
       )
       update.payment_terms = [...new Set(terms)]
+    }
+
+    // "נסתר מהאתר" saves on its own too: a database without the expo
+    // migration refuses only this switch.
+    if ('hidden_from_site' in body) {
+      if (typeof body.hidden_from_site !== 'boolean') {
+        return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 })
+      }
+      const { error: hiddenError } = await supabase
+        .from('suppliers')
+        .update({ hidden_from_site: body.hidden_from_site, updated_at: new Date().toISOString() })
+        .eq('id', supplier.id)
+      if (hiddenError) {
+        console.error('Supplier hidden_from_site update failed:', hiddenError)
+        return NextResponse.json({ error: 'לא הצלחתי לשמור את ההגדרה' }, { status: 500 })
+      }
     }
 
     // Delivery terms (T-026) save on their own, so a database without migration
@@ -260,6 +278,7 @@ export async function PATCH(request: NextRequest) {
       )
     }
 
+    if ('logo_url' in body || 'sells_note' in body) await refreshCurrentReadiness(supplier.id)
     return NextResponse.json({ ok: true })
   } catch (err) {
     console.error('Supplier profile update failed:', err)

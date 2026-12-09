@@ -2,12 +2,71 @@
 
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ImagePlus, Trash2, Check, Plus, X, MessageCircle } from 'lucide-react'
+import { ImagePlus, Trash2, Check, Plus, X, MessageCircle, EyeOff } from 'lucide-react'
 import { callApi, jsonInit, type SupplierProfile } from '../types'
 import type { Notify } from '../SupplierApp'
 
 const INPUT = 'mt-1 h-12 w-full rounded-lg border border-stone-300 bg-white px-3'
 const MAX_COPIES = 5
+
+/**
+ * "נסתר מהאתר": the supplier keeps the console, the stand and the orders he
+ * already has, and his offers drop out of the carpenters' catalogue. For a
+ * supplier who comes for the exhibition only, or pauses for a while.
+ */
+function SiteVisibility({ profile, notify }: { profile: SupplierProfile; notify: Notify }) {
+  const router = useRouter()
+  const [hidden, setHidden] = useState(profile.site.hidden)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const toggle = async () => {
+    const next = !hidden
+    if (next && !confirm('להסתיר את המוצרים שלך מהקטלוג של הנגריות? הזמנות קיימות וההגדרות נשארות.')) return
+    setError(null)
+    setBusy(true)
+    try {
+      await callApi('/api/supplier/profile', jsonInit('PATCH', { hidden_from_site: next }))
+      setHidden(next)
+      notify(next ? 'המוצרים הוסתרו מהקטלוג' : 'המוצרים חזרו לקטלוג')
+      router.refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'השמירה נכשלה')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="rounded-xl border border-stone-200 bg-white p-4">
+      <div className="flex items-start gap-3">
+        <EyeOff size={20} className="mt-0.5 shrink-0 text-stone-500" />
+        <div className="min-w-0 flex-1">
+          <h2 className="font-bold text-stone-900">נסתר מהאתר</h2>
+          <p className="mt-0.5 text-base text-stone-600">
+            {hidden
+              ? 'המוצרים שלך לא מופיעים כרגע בקטלוג של הנגריות. ההזמנות הקיימות, הביתן בתערוכה וההגדרות נשארים.'
+              : 'המוצרים שלך מופיעים בקטלוג. אפשר להסתיר אותם בלי לסגור את החשבון, למשל אם באת לתערוכה בלבד.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={hidden}
+          aria-label="נסתר מהאתר"
+          onClick={toggle}
+          disabled={busy}
+          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${hidden ? 'bg-amber-500' : 'bg-stone-300'}`}
+        >
+          <span
+            className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${hidden ? 'start-[1.375rem]' : 'start-0.5'}`}
+          />
+        </button>
+      </div>
+      {error && <p className="mt-2 text-base text-red-700">{error}</p>}
+    </div>
+  )
+}
 
 /**
  * Who else gets each new order by email: the warehouse, the bookkeeper.
@@ -400,6 +459,8 @@ export default function BusinessTab({ profile, notify }: { profile: SupplierProf
       {profile.contact.ready && profile.contact.confirmedAt && <ContactNumbers profile={profile} notify={notify} />}
 
       {profile.order_cc_ready && <OrderCopies profile={profile} notify={notify} />}
+
+      {profile.site.ready && <SiteVisibility profile={profile} notify={notify} />}
     </div>
   )
 }
