@@ -39,7 +39,8 @@ All server-only (RLS on, no policy).
 ## Rules & invariants
 - Only site-registered carpentries enter; only registered, approved suppliers get a stand.
 - A stand shows on the map only when ready: logo, "מי אנחנו", at least one item.
-- A supplier sees a carpentry's name only after that carpentry acted (email, quote, save, contact).
+- A supplier sees a carpentry's name only after that carpentry acted (email, quote, contact).
+  Saving an item is private and never reveals the carpentry (owner, 2026-12-09).
 - `hidden_from_site` hides a supplier from catalogue, search, agent, supplier list and pages, and
   the campaign page. It does not stop quotes, messages or contact from the exhibition.
 - No prices anywhere in the exhibition; pilot is free ("כרגע חינם עד סיום הפיילוט").
@@ -47,5 +48,8 @@ All server-only (RLS on, no policy).
 
 ## Status
 Weeks 1-2 of 7: tables, hidden filter, door switch, edition form, the supplier's stand editor.
-Next: the carpenter side (registration, map, halls, stand page). The migration must reach production before the code
+**Paused after week 2 (owner, 2026-12-09)** until the 14-day demand test (T-039, PR 97) has results.
+Do not apply the migration to production meanwhile. Open questions for when work resumes: open
+viewing without registration, video up to 60 seconds, PDF catalogues (the last two need a migration).
+Next if resumed: the carpenter side (registration, map, halls, stand page). The migration must reach production before the code
 that filters on `hidden_from_site` is deployed.
