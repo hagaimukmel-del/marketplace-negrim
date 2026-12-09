@@ -18,7 +18,7 @@ deadlines). Creating an edition is what shows "תערוכה" in the suppliers' h
 - `/supplier?tab=business`: "נסתר מהאתר" switch (`suppliers.hidden_from_site`).
 
 ## Code
-- `src/lib/expo.ts`: halls, media limits (video ≤10s, ≤50 images a stand, 15MB a file), stand
+- `src/lib/expo.ts`: halls, media limits (video ≤60s and ≤50MB, ≤50 images a stand at ≤15MB, ≤5 PDF catalogues a stand at ≤50MB), stand
   readiness, supplier link check, edition phase. Client-safe.
 - `src/lib/expo-server.ts`: `expoDoorOpen()` / `setExpoDoor()`. Closed when the switch cannot be read.
 - `src/lib/expo-stand.ts`: current edition, a supplier's stand, readiness refresh (also after a
@@ -33,7 +33,7 @@ deadlines). Creating an edition is what shows "תערוכה" in the suppliers' h
 ## Data
 Migration `20261207120000_expo_foundations`: `suppliers.hidden_from_site`, `suppliers.kind`
 (`goods`/`service`), `expo_editions`, `expo_registrations`, `expo_stands`, `expo_items`,
-`expo_media` (image cap trigger, video ≤10s check), `expo_events`, `site_switches` (`expo_door`), storage bucket `expo-media`.
+`expo_media` (image and catalogue cap trigger, video ≤60s check; widened by `20261209170000_expo_video_60_catalogs`), `expo_events`, `site_switches` (`expo_door`), storage bucket `expo-media`.
 All server-only (RLS on, no policy).
 
 ## Rules & invariants

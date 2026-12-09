@@ -25,47 +25,75 @@ export function isHallKey(value: unknown): value is HallKey {
   return EXPO_HALLS.some((hall) => hall.key === value)
 }
 
-/** Media limits per stand (owner, 2026-12-07). Free during the pilot. */
+/**
+ * Media limits per stand. Free during the pilot. Owner, 2026-12-07; videos up
+ * to 60 seconds and PDF catalogues approved 2026-12-09.
+ */
 export const EXPO_LIMITS = {
-  videoMaxSeconds: 10,
+  videoMaxSeconds: 60,
   imagesPerStand: 50,
-  maxFileBytes: 15 * 1024 * 1024,
+  catalogsPerStand: 5,
+  imageMaxBytes: 15 * 1024 * 1024,
+  /** Videos and catalogues; also the expo-media bucket's per-file limit. */
+  largeFileMaxBytes: 50 * 1024 * 1024,
   whatNewMaxChars: 160,
   offerMaxChars: 160,
 } as const
 
 export const EXPO_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
 export const EXPO_VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'] as const
+export const EXPO_CATALOG_TYPES = ['application/pdf'] as const
 
-export type MediaCheck = { ok: true } | { ok: false; error: string }
+export type MediaKind = 'image' | 'video' | 'catalog'
+export type MediaCheck = { ok: true; kind: MediaKind } | { ok: false; error: string }
 
-/** Whether one more file may be added to a stand that already holds `imagesSoFar` images. */
+const MB = 1024 * 1024
+
+/**
+ * Whether one more file may be added to a stand that already holds
+ * `imagesSoFar` images and `catalogsSoFar` catalogues.
+ */
 export function checkMedia(file: {
   type: string
   bytes: number
   durationSeconds?: number | null
   imagesSoFar: number
+  catalogsSoFar?: number
 }): MediaCheck {
   if (file.bytes <= 0) return { ok: false, error: 'הקובץ ריק' }
-  if (file.bytes > EXPO_LIMITS.maxFileBytes) return { ok: false, error: 'הקובץ גדול מ-15MB' }
   if ((EXPO_IMAGE_TYPES as readonly string[]).includes(file.type)) {
+    if (file.bytes > EXPO_LIMITS.imageMaxBytes) {
+      return { ok: false, error: `תמונה עד ${EXPO_LIMITS.imageMaxBytes / MB}MB` }
+    }
     if (file.imagesSoFar >= EXPO_LIMITS.imagesPerStand) {
       return { ok: false, error: `אפשר עד ${EXPO_LIMITS.imagesPerStand} תמונות לביתן` }
     }
-    return { ok: true }
+    return { ok: true, kind: 'image' }
   }
   if ((EXPO_VIDEO_TYPES as readonly string[]).includes(file.type)) {
+    if (file.bytes > EXPO_LIMITS.largeFileMaxBytes) {
+      return { ok: false, error: `סרטון עד ${EXPO_LIMITS.largeFileMaxBytes / MB}MB` }
+    }
     const seconds = file.durationSeconds
     if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) {
       return { ok: false, error: 'לא הצלחנו לקרוא את אורך הסרטון' }
     }
-    // Phones round a 10-second clip up by a few hundredths.
+    // Phones round a 60-second clip up by a few hundredths.
     if (seconds > EXPO_LIMITS.videoMaxSeconds + 0.05) {
       return { ok: false, error: `סרטון עד ${EXPO_LIMITS.videoMaxSeconds} שניות. קצרו ונסו שוב` }
     }
-    return { ok: true }
+    return { ok: true, kind: 'video' }
   }
-  return { ok: false, error: 'אפשר להעלות תמונה (JPG, PNG, WEBP) או סרטון (MP4, MOV, WEBM)' }
+  if ((EXPO_CATALOG_TYPES as readonly string[]).includes(file.type)) {
+    if (file.bytes > EXPO_LIMITS.largeFileMaxBytes) {
+      return { ok: false, error: `קטלוג עד ${EXPO_LIMITS.largeFileMaxBytes / MB}MB` }
+    }
+    if ((file.catalogsSoFar ?? 0) >= EXPO_LIMITS.catalogsPerStand) {
+      return { ok: false, error: `אפשר עד ${EXPO_LIMITS.catalogsPerStand} קטלוגים לביתן` }
+    }
+    return { ok: true, kind: 'catalog' }
+  }
+  return { ok: false, error: 'אפשר להעלות תמונה (JPG, PNG, WEBP), סרטון (MP4, MOV, WEBM) או קטלוג (PDF)' }
 }
 
 export interface StandFacts {

@@ -1,32 +1,41 @@
 import { describe, expect, it } from 'vitest'
 import { checkMedia, cleanExternalUrl, editionPhase, EXPO_HALLS, EXPO_LIMITS, isHallKey, israelInstant, israelParts, parseEditionInput, standGaps, standIsReady } from './expo'
 
-describe('exhibition media limits (owner, 2026-12-07)', () => {
-  it('takes a video of up to 10 seconds', () => {
-    expect(checkMedia({ type: 'video/mp4', bytes: 4_000_000, durationSeconds: 10, imagesSoFar: 0 })).toEqual({ ok: true })
-    expect(checkMedia({ type: 'video/quicktime', bytes: 4_000_000, durationSeconds: 10.03, imagesSoFar: 0 })).toEqual({ ok: true })
+describe('exhibition media limits (owner, 2026-12-07; 60s and catalogues 2026-12-09)', () => {
+  it('takes a video of up to 60 seconds', () => {
+    expect(checkMedia({ type: 'video/mp4', bytes: 4_000_000, durationSeconds: 10, imagesSoFar: 0 })).toEqual({ ok: true, kind: 'video' })
+    expect(checkMedia({ type: 'video/mp4', bytes: 40_000_000, durationSeconds: 60, imagesSoFar: 0 })).toEqual({ ok: true, kind: 'video' })
+    expect(checkMedia({ type: 'video/quicktime', bytes: 4_000_000, durationSeconds: 60.03, imagesSoFar: 0 })).toEqual({ ok: true, kind: 'video' })
   })
 
-  it('refuses a longer video, or one whose length could not be read', () => {
-    expect(checkMedia({ type: 'video/mp4', bytes: 4_000_000, durationSeconds: 11, imagesSoFar: 0 }).ok).toBe(false)
+  it('refuses a longer or larger video, or one whose length could not be read', () => {
+    expect(checkMedia({ type: 'video/mp4', bytes: 4_000_000, durationSeconds: 61, imagesSoFar: 0 }).ok).toBe(false)
+    expect(checkMedia({ type: 'video/mp4', bytes: EXPO_LIMITS.largeFileMaxBytes + 1, durationSeconds: 30, imagesSoFar: 0 }).ok).toBe(false)
     expect(checkMedia({ type: 'video/mp4', bytes: 4_000_000, durationSeconds: null, imagesSoFar: 0 }).ok).toBe(false)
     expect(checkMedia({ type: 'video/mp4', bytes: 4_000_000, durationSeconds: Number.NaN, imagesSoFar: 0 }).ok).toBe(false)
   })
 
-  it('stops at 50 images a stand', () => {
-    expect(checkMedia({ type: 'image/jpeg', bytes: 200_000, imagesSoFar: 49 })).toEqual({ ok: true })
+  it('stops at 50 images a stand, 15MB each', () => {
+    expect(checkMedia({ type: 'image/jpeg', bytes: 200_000, imagesSoFar: 49 })).toEqual({ ok: true, kind: 'image' })
     expect(checkMedia({ type: 'image/jpeg', bytes: 200_000, imagesSoFar: 50 }).ok).toBe(false)
+    expect(checkMedia({ type: 'image/png', bytes: EXPO_LIMITS.imageMaxBytes + 1, imagesSoFar: 0 }).ok).toBe(false)
   })
 
-  it('does not count videos against the image cap', () => {
-    expect(checkMedia({ type: 'video/webm', bytes: 1_000, durationSeconds: 5, imagesSoFar: 50 })).toEqual({ ok: true })
+  it('does not count videos or catalogues against the image cap', () => {
+    expect(checkMedia({ type: 'video/webm', bytes: 1_000, durationSeconds: 5, imagesSoFar: 50 })).toEqual({ ok: true, kind: 'video' })
+    expect(checkMedia({ type: 'application/pdf', bytes: 1_000, imagesSoFar: 50 })).toEqual({ ok: true, kind: 'catalog' })
   })
 
-  it('refuses empty, oversized and other files', () => {
+  it('takes up to 5 PDF catalogues a stand, 50MB each', () => {
+    expect(checkMedia({ type: 'application/pdf', bytes: 20_000_000, imagesSoFar: 0, catalogsSoFar: 4 })).toEqual({ ok: true, kind: 'catalog' })
+    expect(checkMedia({ type: 'application/pdf', bytes: 1_000, imagesSoFar: 0, catalogsSoFar: 5 }).ok).toBe(false)
+    expect(checkMedia({ type: 'application/pdf', bytes: EXPO_LIMITS.largeFileMaxBytes + 1, imagesSoFar: 0 }).ok).toBe(false)
+  })
+
+  it('refuses empty and other files', () => {
     expect(checkMedia({ type: 'image/png', bytes: 0, imagesSoFar: 0 }).ok).toBe(false)
-    expect(checkMedia({ type: 'image/png', bytes: EXPO_LIMITS.maxFileBytes + 1, imagesSoFar: 0 }).ok).toBe(false)
-    expect(checkMedia({ type: 'application/pdf', bytes: 1_000, imagesSoFar: 0 }).ok).toBe(false)
     expect(checkMedia({ type: 'image/svg+xml', bytes: 1_000, imagesSoFar: 0 }).ok).toBe(false)
+    expect(checkMedia({ type: 'application/zip', bytes: 1_000, imagesSoFar: 0 }).ok).toBe(false)
   })
 })
 
