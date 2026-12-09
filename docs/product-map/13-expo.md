@@ -49,7 +49,8 @@ All server-only (RLS on, no policy).
 ## Status
 Weeks 1-2 of 7: tables, hidden filter, door switch, edition form, the supplier's stand editor.
 **Paused after week 2 (owner, 2026-12-09)** until the 14-day demand test (T-039, PR 97) has results.
-Do not apply the migration to production meanwhile. Open questions for when work resumes: open
-viewing without registration, video up to 60 seconds, PDF catalogues (the last two need a migration).
+Do not apply the migration to production meanwhile. Decided 2026-12-09: only registered carpentries
+enter (no open viewing); videos up to 60 seconds and PDF catalogues, up to 5 a stand (migration
+`20261209170000_expo_video_60_catalogs`, on staging). Catalogue upload and display are not built yet.
 Next if resumed: the carpenter side (registration, map, halls, stand page). The migration must reach production before the code
 that filters on `hidden_from_site` is deployed.

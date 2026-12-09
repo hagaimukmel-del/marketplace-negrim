@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
-import { checkMedia } from '@/lib/expo'
+import { checkMedia, EXPO_LIMITS } from '@/lib/expo'
 import { EXPO_BUCKET, mediaKindOf, mediaPath, ownsMediaPath, pathKind } from '@/lib/expo-stand'
 import { expoWriteContext, readJson } from '../context'
 
@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
     if (error) {
       await supabase.storage.from(EXPO_BUCKET).remove([path])
       const limit = error.code === '23514'
-      return NextResponse.json({ error: limit ? 'עברתם את הגבול: עד 50 תמונות, סרטון עד 10 שניות' : error.message }, { status: limit ? 400 : 500 })
+      return NextResponse.json({ error: limit ? `עברתם את הגבול: עד ${EXPO_LIMITS.imagesPerStand} תמונות, סרטון עד ${EXPO_LIMITS.videoMaxSeconds} שניות` : error.message }, { status: limit ? 400 : 500 })
     }
     return NextResponse.json({ ok: true, id: data.id })
   }
