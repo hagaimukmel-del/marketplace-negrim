@@ -51,9 +51,12 @@ The agent answers two status questions from the carpentry's own rows (`lib/agent
 "מה מצב ההצעות שלי" lists quote requests with their state and any quoted price, and "הזמנה 1048
 אושרה?" gives that order's status with a link (communication center spec, stage 6; drafting a
 quote request from the chat is not built).
-Text only since 2026-10-25 (owner): the mic button is greyed and a tap says voice ordering is in
-development. The browser speech recognition behind it is kept and comes back with
-`VOICE_READY = true` in `ChatContainer.tsx`; it was never tested on phones (T-001).
+Voice input is on again since 2026-12-05 (owner; `VOICE_READY = true` in `ChatContainer.tsx`): the
+mic uses the browser's speech recognition in `he-IL`, fills the input while the carpenter talks and
+sends it when they stop. A denied microphone, no speech or a failed service shows a line under the
+input; a browser without the API (Firefox) gets a greyed mic that says so. Tested in Chromium with a
+simulated speech engine only, not yet on a real phone (T-001). It is speech-to-text into the same
+keyword agent, not the announced "voice ordering in under a minute".
 Tests: `lib/agent-chat.test.ts`, `lib/procurement-agent.test.ts`. Anything else, "הזמנה של דבק" included, is a
 search. Every search logs one `agent.search` line (carpenter id, message, state, match count) for
 the Vercel logs; messages are cut at 300 characters.
