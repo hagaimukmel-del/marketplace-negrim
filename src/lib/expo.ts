@@ -9,35 +9,42 @@
 
 export const EXPO_TITLE = 'תערוכת הנגרות של Nagarim.B2B'
 
-/** The six halls of the map (owner, 2026-12-03), in map order. */
-export const EXPO_HALLS = [
-  { key: 'boards', name: 'לוחות' },
-  { key: 'hardware', name: 'פרזול' },
-  { key: 'adhesives', name: 'דבקים וחומרי תחזוקה' },
-  { key: 'software', name: 'תוכנות מיחשוב ו-AI' },
-  { key: 'design', name: 'אדריכלות ועיצוב פנים' },
-  { key: 'machines', name: 'מכונות נגרות' },
-] as const
+/**
+ * Halls are numbered, not by product category (owner, 2026-12-09): a company
+ * has one booth and shows there whatever it wants. expo_assign_booth() in the
+ * database hands out the places, in the order stands become ready; its default
+ * is the same number, change both together.
+ */
+export const EXPO_BOOTHS_PER_HALL = 12
 
-export type HallKey = (typeof EXPO_HALLS)[number]['key']
+/** "אולם 2 · ביתן 7", or null before the stand has its place. */
+export function boothLabel(hallNo: number | null, boothNo: number | null): string | null {
+  return hallNo && boothNo ? `אולם ${hallNo} · ביתן ${boothNo}` : null
+}
 
-export function isHallKey(value: unknown): value is HallKey {
-  return EXPO_HALLS.some((hall) => hall.key === value)
+/** What a signed-in carpentry's browser may report from a stand. The server adds who and which stand. */
+export const EXPO_CLIENT_EVENTS = ['item_view', 'video_play', 'catalog_view', 'whatsapp', 'call', 'external_link', 'quote_request'] as const
+export type ExpoClientEvent = (typeof EXPO_CLIENT_EVENTS)[number]
+
+export function isExpoClientEvent(value: unknown): value is ExpoClientEvent {
+  return (EXPO_CLIENT_EVENTS as readonly unknown[]).includes(value)
 }
 
 /**
  * Media limits per stand. Free during the pilot. Owner, 2026-12-07; videos up
- * to 60 seconds and PDF catalogues approved 2026-12-09.
+ * to 60 seconds and PDF catalogues approved 2026-12-09; 10 catalogues a stand, 2026-12-13.
  */
 export const EXPO_LIMITS = {
   videoMaxSeconds: 60,
   imagesPerStand: 50,
-  catalogsPerStand: 5,
+  catalogsPerStand: 10,
   imageMaxBytes: 15 * 1024 * 1024,
   /** Videos and catalogues; also the expo-media bucket's per-file limit. */
   largeFileMaxBytes: 50 * 1024 * 1024,
   whatNewMaxChars: 160,
   offerMaxChars: 160,
+  taglineMaxChars: 90,
+  catalogTitleMaxChars: 120,
 } as const
 
 export const EXPO_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
@@ -94,6 +101,12 @@ export function checkMedia(file: {
     return { ok: true, kind: 'catalog' }
   }
   return { ok: false, error: 'אפשר להעלות תמונה (JPG, PNG, WEBP), סרטון (MP4, MOV, WEBM) או קטלוג (PDF)' }
+}
+
+/** A catalogue's name on the stand, from the name of the uploaded file. */
+export function catalogTitle(fileName: string): string | null {
+  const title = fileName.replace(/\.pdf$/i, '').replace(/[_\s]+/g, ' ').trim()
+  return title ? title.slice(0, EXPO_LIMITS.catalogTitleMaxChars) : null
 }
 
 export interface StandFacts {

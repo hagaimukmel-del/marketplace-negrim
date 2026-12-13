@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkMedia, cleanExternalUrl, editionPhase, EXPO_HALLS, EXPO_LIMITS, isHallKey, israelInstant, israelParts, parseEditionInput, standGaps, standIsReady } from './expo'
+import { boothLabel, catalogTitle, checkMedia, cleanExternalUrl, editionPhase, EXPO_LIMITS, isExpoClientEvent, israelInstant, israelParts, parseEditionInput, standGaps, standIsReady } from './expo'
 
 describe('exhibition media limits (owner, 2026-12-07; 60s and catalogues 2026-12-09)', () => {
   it('takes a video of up to 60 seconds', () => {
@@ -26,9 +26,9 @@ describe('exhibition media limits (owner, 2026-12-07; 60s and catalogues 2026-12
     expect(checkMedia({ type: 'application/pdf', bytes: 1_000, imagesSoFar: 50 })).toEqual({ ok: true, kind: 'catalog' })
   })
 
-  it('takes up to 5 PDF catalogues a stand, 50MB each', () => {
-    expect(checkMedia({ type: 'application/pdf', bytes: 20_000_000, imagesSoFar: 0, catalogsSoFar: 4 })).toEqual({ ok: true, kind: 'catalog' })
-    expect(checkMedia({ type: 'application/pdf', bytes: 1_000, imagesSoFar: 0, catalogsSoFar: 5 }).ok).toBe(false)
+  it('takes up to 10 PDF catalogues a stand, 50MB each', () => {
+    expect(checkMedia({ type: 'application/pdf', bytes: 20_000_000, imagesSoFar: 0, catalogsSoFar: 9 })).toEqual({ ok: true, kind: 'catalog' })
+    expect(checkMedia({ type: 'application/pdf', bytes: 1_000, imagesSoFar: 0, catalogsSoFar: 10 }).ok).toBe(false)
     expect(checkMedia({ type: 'application/pdf', bytes: EXPO_LIMITS.largeFileMaxBytes + 1, imagesSoFar: 0 }).ok).toBe(false)
   })
 
@@ -74,11 +74,27 @@ describe('edition phase', () => {
   })
 })
 
-describe('halls', () => {
-  it('are the six the owner named', () => {
-    expect(EXPO_HALLS.map((hall) => hall.key)).toEqual(['boards', 'hardware', 'adhesives', 'software', 'design', 'machines'])
-    expect(isHallKey('hardware')).toBe(true)
-    expect(isHallKey('kitchens')).toBe(false)
+describe('halls are numbered (owner, 2026-12-09)', () => {
+  it('names a booth once it has its place', () => {
+    expect(boothLabel(2, 7)).toBe('אולם 2 · ביתן 7')
+    expect(boothLabel(null, null)).toBeNull()
+  })
+})
+
+describe('a catalogue is named after its file', () => {
+  it('drops the extension and underscores', () => {
+    expect(catalogTitle('קטלוג_מסילות 2027.pdf')).toBe('קטלוג מסילות 2027')
+    expect(catalogTitle('.PDF')).toBeNull()
+    expect(catalogTitle(`${'א'.repeat(300)}.pdf`)).toHaveLength(120)
+  })
+})
+
+describe('what a browser may report from a stand', () => {
+  it('takes clicks, not what the server records itself', () => {
+    expect(isExpoClientEvent('whatsapp')).toBe(true)
+    expect(isExpoClientEvent('email_me')).toBe(false)
+    expect(isExpoClientEvent('stand_view')).toBe(false)
+    expect(isExpoClientEvent(null)).toBe(false)
   })
 })
 

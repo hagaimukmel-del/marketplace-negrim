@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSessionCarpenter } from '@/lib/carpenter-auth'
-import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { checkRateLimit } from '@/lib/rate-limit'
-import { isTestName } from '@/lib/email'
-import { notify } from '@/lib/notifications'
-import { supplierQuestionHtml, supplierQuestionSubject } from '@/lib/emails/supplier-question'
-import { startThread } from '@/lib/messages'
+import { sendSupplierQuestion } from '@/lib/supplier-question-server'
 import { sharedLimitReached } from '@/lib/rate-limit-shared'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -59,78 +55,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'שלחת הרבה שאלות בשעה האחרונה. נסה שוב מאוחר יותר.' }, { status: 429 })
     }
 
-    const supabase = getSupabaseAdmin()
-
-    const [{ data: supplier }, { data: product }, { data: contact }] = await Promise.all([
-      supabase.from('suppliers').select('id, company_name, email, status').eq('id', supplierId).maybeSingle(),
-      productId
-        ? supabase.from('products').select('name_he').eq('id', productId).maybeSingle()
-        : Promise.resolve({ data: null }),
-      supabase.from('carpenters').select('email, email_verified_at').eq('id', carpenter.id).maybeSingle(),
-    ])
-
-    // Only a supplier carpenters can buy from can be asked
-    if (!supplier || supplier.status !== 'approved') {
-      return NextResponse.json({ error: 'הספק לא זמין' }, { status: 404 })
-    }
-
-    const question = message.trim().slice(0, 1000)
-
-    const { data: logged, error: logError } = await supabase.from('supplier_contact_requests').insert({
-      carpenter_id: carpenter.id,
-      supplier_id: supplier.id,
-      action_type: action,
-      message: question,
-      product_id: productId || null,
-    }).select('id').single()
-
-    if (logError) {
-      console.error('Failed to log contact request:', logError)
-      return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
-    }
-
-    const thread = await startThread(
-      { side: 'carpenter', id: carpenter.id },
-      { supplierId: supplier.id, productId: productId || null, contactRequestId: logged.id, body: question, notify: false }
-    ).catch((err) => {
-      console.error('Contact supplier: thread not opened', err)
-      return null
+    const sent = await sendSupplierQuestion(carpenter, {
+      supplierId,
+      action: action as 'inquiry' | 'support',
+      question: message,
+      productId: productId || null,
     })
-    const threadId = thread?.ok ? thread.threadId : null
+    if (!sent.ok) return NextResponse.json({ error: sent.error }, { status: sent.status })
 
-    // The question is saved and shows in the supplier console and under its
-    // bell; the email goes through the outbox, which retries it.
-    // A reply goes to the carpenter only once they have proved the address
-    const carpenterEmail = contact?.email_verified_at ? contact.email : null
-    const details = {
-      carpenterName: carpenter.business_name,
-      contactName: carpenter.contact_name,
-      phone: carpenter.phone,
-      city: carpenter.city,
-      carpenterEmail,
-      productName: product?.name_he ?? null,
-      question,
-    }
-    await notify({
-      to: { side: 'supplier', id: supplier.id },
-      kind: 'message_new',
-      title: `שאלה מ${carpenter.business_name}`,
-      body: `${product?.name_he ? `${product.name_he} · ` : ''}${question.slice(0, 120)}`,
-      link: threadId ? `/supplier/messages/${threadId}` : '/supplier?tab=orders',
-      threadId,
-      email: supplier.email
-        ? {
-            to: supplier.email,
-            subject: supplierQuestionSubject(details),
-            html: supplierQuestionHtml(details),
-            isTest: isTestName(carpenter.business_name, supplier.company_name),
-            replyTo: carpenterEmail,
-          }
-        : null,
-    })
-    const emailed = Boolean(supplier.email)
-
-    return NextResponse.json({ success: true, emailed }, { status: 201 })
+    return NextResponse.json({ success: true, emailed: sent.emailed }, { status: 201 })
   } catch (err) {
     console.error('Contact supplier error:', err)
     return NextResponse.json(

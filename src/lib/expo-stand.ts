@@ -2,7 +2,7 @@ import 'server-only'
 
 import { randomUUID } from 'node:crypto'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
-import { EXPO_CATALOG_TYPES, EXPO_IMAGE_TYPES, EXPO_VIDEO_TYPES, type MediaKind, standGaps, type HallKey, type ReadinessGap } from '@/lib/expo'
+import { EXPO_BOOTHS_PER_HALL, EXPO_CATALOG_TYPES, EXPO_IMAGE_TYPES, EXPO_VIDEO_TYPES, type MediaKind, standGaps, type ReadinessGap } from '@/lib/expo'
 
 /**
  * A supplier's stand in one edition: the data behind /supplier/expo and the
@@ -40,12 +40,18 @@ export interface StandMedia {
   kind: MediaKind
   url: string
   durationSeconds: number | null
+  /** A catalogue's name; null for images and videos. */
+  title: string | null
 }
 
 export interface SupplierStand {
+  /** Null until the first save. */
+  id: string | null
   edition: ExpoEdition
-  hall: HallKey | null
+  hallNo: number | null
   boothNo: number | null
+  tagline: string | null
+  heroMediaId: string | null
   offerText: string | null
   externalUrl: string | null
   optedOut: boolean
@@ -112,7 +118,7 @@ export async function loadSupplierStand(edition: ExpoEdition, supplier: { id: st
   const [{ data: stand }, { data: items }, { data: media }] = await Promise.all([
     supabase
       .from('expo_stands')
-      .select('hall, booth_no, offer_text, external_url, opted_out, ready_at')
+      .select('id, hall_no, booth_no, tagline, hero_media_id, offer_text, external_url, opted_out, ready_at')
       .eq('edition_id', edition.id)
       .eq('supplier_id', supplier.id)
       .maybeSingle(),
@@ -125,7 +131,7 @@ export async function loadSupplierStand(edition: ExpoEdition, supplier: { id: st
       .order('created_at'),
     supabase
       .from('expo_media')
-      .select('id, item_id, kind, storage_path, duration_seconds, sort_order')
+      .select('id, item_id, kind, storage_path, duration_seconds, sort_order, title')
       .eq('edition_id', edition.id)
       .eq('supplier_id', supplier.id)
       .order('sort_order')
@@ -150,12 +156,16 @@ export async function loadSupplierStand(edition: ExpoEdition, supplier: { id: st
     kind: row.kind === 'video' || row.kind === 'catalog' ? row.kind : 'image',
     url: publicMediaUrl(row.storage_path),
     durationSeconds: row.duration_seconds == null ? null : Number(row.duration_seconds),
+    title: row.title,
   }))
 
   return {
+    id: stand?.id ?? null,
     edition,
-    hall: (stand?.hall as HallKey | undefined) ?? null,
+    hallNo: stand?.hall_no ?? null,
     boothNo: stand?.booth_no ?? null,
+    tagline: stand?.tagline ?? null,
+    heroMediaId: stand?.hero_media_id ?? null,
     offerText: stand?.offer_text ?? null,
     externalUrl: stand?.external_url ?? null,
     optedOut: stand?.opted_out ?? false,
@@ -171,22 +181,33 @@ export async function loadSupplierStand(edition: ExpoEdition, supplier: { id: st
 /**
  * Sets or clears ready_at after any change to the stand or to the supplier's
  * logo and "about". A stand appears on the map only while ready (decision 3).
+ * A first item opens the stand; the first time it is ready it gets its hall
+ * and booth, and keeps them.
  */
 export async function refreshReadiness(editionId: string, supplierId: string): Promise<void> {
   const supabase = getSupabaseAdmin()
-  const [{ data: supplier }, { count }, { data: stand }] = await Promise.all([
+  const standOf = () => supabase.from('expo_stands').select('id, ready_at, booth_no').eq('edition_id', editionId).eq('supplier_id', supplierId).maybeSingle()
+  const [{ data: supplier }, { count }, { data: existing }] = await Promise.all([
     supabase.from('suppliers').select('logo_url, sells_note').eq('id', supplierId).maybeSingle(),
     supabase.from('expo_items').select('id', { count: 'exact', head: true }).eq('edition_id', editionId).eq('supplier_id', supplierId),
-    supabase.from('expo_stands').select('ready_at').eq('edition_id', editionId).eq('supplier_id', supplierId).maybeSingle(),
+    standOf(),
   ])
-  if (!stand) return
+  let stand = existing
+  if (!stand) {
+    if (!count) return
+    // Another save may have opened it meanwhile; the unique key keeps one.
+    await supabase.from('expo_stands').upsert({ edition_id: editionId, supplier_id: supplierId }, { onConflict: 'edition_id,supplier_id', ignoreDuplicates: true })
+    stand = (await standOf()).data
+    if (!stand) return
+  }
   const ready = standGaps({ hasLogo: Boolean(supplier?.logo_url), about: supplier?.sells_note ?? null, itemCount: count ?? 0 }).length === 0
+  if (ready && stand.booth_no == null) {
+    const { error } = await supabase.rpc('expo_assign_booth', { p_stand_id: stand.id, p_per_hall: EXPO_BOOTHS_PER_HALL })
+    if (error) console.error('Expo booth not assigned:', error.message)
+  }
   if (ready === Boolean(stand.ready_at)) return
-  await supabase
-    .from('expo_stands')
-    .update({ ready_at: ready ? new Date().toISOString() : null, updated_at: new Date().toISOString() })
-    .eq('edition_id', editionId)
-    .eq('supplier_id', supplierId)
+  const now = new Date().toISOString()
+  await supabase.from('expo_stands').update({ ready_at: ready ? now : null, updated_at: now }).eq('id', stand.id)
 }
 
 /**

@@ -3,10 +3,10 @@
 import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, FileText, ImagePlus, Trash2, Video } from 'lucide-react'
+import { Check, Eye, FileText, ImagePlus, Star, Trash2, Video } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { downscaleImage } from '@/lib/image-downscale'
-import { checkMedia, EXPO_HALLS, EXPO_LIMITS, EXPO_TITLE, type ReadinessGap } from '@/lib/expo'
+import { boothLabel, checkMedia, EXPO_LIMITS, EXPO_TITLE, type ReadinessGap } from '@/lib/expo'
 import type { StandItem, StandMedia, SupplierStand } from '@/lib/expo-stand'
 
 export interface CatalogOption {
@@ -75,6 +75,7 @@ export default function StandEditor({
   const router = useRouter()
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
+  const [tagline, setTagline] = useState(stand.tagline ?? '')
   const [offer, setOffer] = useState(stand.offerText ?? '')
   const [link, setLink] = useState(stand.externalUrl ?? '')
   const [pick, setPick] = useState('')
@@ -108,6 +109,7 @@ export default function StandEditor({
       bytes: ready.size,
       duration_seconds: durationSeconds,
       item_id: itemId,
+      file_name: file.name,
     }
     const signed = await send('/api/supplier/expo/media', 'POST', { action: 'sign', ...meta })
     const path = signed.path as string
@@ -136,7 +138,8 @@ export default function StandEditor({
 
   const inCatalog = new Set(stand.items.map((item) => item.productId).filter(Boolean))
   const choices = catalog.filter((option) => !inCatalog.has(option.id))
-  const ready = !stand.optedOut && stand.gaps.length === 0 && stand.hall
+  const ready = !stand.optedOut && stand.gaps.length === 0
+  const booth = boothLabel(stand.hallNo, stand.boothNo)
 
   return (
     <div className="space-y-4" dir="rtl">
@@ -155,13 +158,12 @@ export default function StandEditor({
           <p className="font-bold text-stone-800">סימנתם שאתם לא משתתפים במהדורה הזו. הביתן לא יופיע במפה.</p>
         ) : ready ? (
           <p className="flex items-center gap-2 font-bold text-emerald-800">
-            <Check size={18} /> הביתן מוכן ויופיע במפה כשהתערוכה תיפתח.
+            <Check size={18} /> הביתן מוכן ויופיע במפה כשהתערוכה תיפתח.{booth ? ` המקום שלכם: ${booth}.` : ''}
           </p>
         ) : (
           <>
             <p className="font-bold text-stone-800">כדי שהביתן יופיע במפה, חסר:</p>
             <ul className="mt-2 grid gap-1 text-stone-700">
-              {!stand.hall && <li>· לבחור אולם</li>}
               {stand.gaps.map((gap) => (
                 <li key={gap}>
                   · {GAP_TEXT[gap].href ? <Link className="font-bold underline" href={GAP_TEXT[gap].href}>{GAP_TEXT[gap].label}</Link> : GAP_TEXT[gap].label}
@@ -172,232 +174,241 @@ export default function StandEditor({
         )}
       </section>
 
-      <section className="rounded-2xl border border-stone-200 bg-white p-4">
-        <h2 className="text-lg font-bold text-stone-900">באיזה אולם הביתן?</h2>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {EXPO_HALLS.map((hall) => (
-            <button
-              key={hall.key}
-              type="button"
-              disabled={busy !== null}
-              onClick={() => run('hall', () => send('/api/supplier/expo/stand', 'PATCH', { hall: hall.key }), 'האולם נשמר')}
-              className={`rounded-xl border px-3 py-2 text-sm font-bold ${stand.hall === hall.key ? 'border-[#1E2A3B] bg-[#1E2A3B] text-white' : 'border-stone-300 bg-white text-stone-700'}`}
-            >
-              {hall.name}
-            </button>
-          ))}
-        </div>
+      {stand.id && (
+        <Link href={`/app/expo/stands/${stand.id}`} target="_blank" className="inline-flex h-11 items-center gap-2 rounded-xl border border-stone-300 bg-white px-4 font-bold text-stone-800">
+          <Eye size={18} /> כך הביתן ייראה לנגריות
+        </Link>
+      )}
+
+      <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+        <h2 className="text-lg font-bold text-stone-900">השלט של הביתן</h2>
         {!hasLogo || !hasAbout ? (
-          <p className="mt-3 text-sm text-stone-600">השלט של הביתן לוקח את הלוגו ואת &quot;מי אנחנו&quot; מפרטי העסק שלכם.</p>
+          <p className="text-sm text-stone-600">השלט לוקח את הלוגו ואת &quot;מי אנחנו&quot; מפרטי העסק שלכם.</p>
         ) : null}
+        <label className="block">
+          <span className="text-sm font-bold text-stone-600">משפט קצר מתחת לשם (עד {EXPO_LIMITS.taglineMaxChars} תווים), לא חובה</span>
+          <input
+            value={tagline}
+            onChange={(e) => setTagline(e.target.value)}
+            maxLength={EXPO_LIMITS.taglineMaxChars}
+            placeholder="למשל: פרזול חכם למטבחים ולארונות"
+            className="mt-1 h-11 w-full rounded-xl border border-stone-300 px-3"
+          />
+        </label>
+        <label className="block">
+          <span className="text-sm font-bold text-stone-600">הצעת התערוכה, בלי מחיר (עד {EXPO_LIMITS.offerMaxChars} תווים)</span>
+          <input
+            value={offer}
+            onChange={(e) => setOffer(e.target.value)}
+            maxLength={EXPO_LIMITS.offerMaxChars}
+            placeholder="למשל: דוגמית חינם לכל נגרייה שמבקשת הצעה"
+            className="mt-1 h-11 w-full rounded-xl border border-stone-300 px-3"
+          />
+        </label>
+        <label className="block">
+          <span className="text-sm font-bold text-stone-600">קישור שלכם (אתר, קטלוג), לא חובה</span>
+          <input
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            dir="ltr"
+            placeholder="https://"
+            className="mt-1 h-11 w-full rounded-xl border border-stone-300 px-3 text-left"
+          />
+        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => run('stand', () => send('/api/supplier/expo/stand', 'PATCH', { tagline, offer_text: offer, external_url: link }), 'נשמר')}
+            className="h-11 rounded-xl bg-[#1E2A3B] px-5 font-bold text-white disabled:opacity-60"
+          >
+            שמירה
+          </button>
+          <label className="flex items-center gap-2 text-sm text-stone-700">
+            <input
+              type="checkbox"
+              checked={stand.optedOut}
+              disabled={busy !== null}
+              onChange={(e) => run('optout', () => send('/api/supplier/expo/stand', 'PATCH', { opted_out: e.target.checked }))}
+            />
+            לא משתתפים במהדורה הזו
+          </label>
+        </div>
       </section>
 
-      {stand.hall && (
-        <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
-          <h2 className="text-lg font-bold text-stone-900">הצעה לתערוכה וקישור</h2>
-          <label className="block">
-            <span className="text-sm font-bold text-stone-600">הצעת התערוכה, בלי מחיר (עד {EXPO_LIMITS.offerMaxChars} תווים)</span>
-            <input
-              value={offer}
-              onChange={(e) => setOffer(e.target.value)}
-              maxLength={EXPO_LIMITS.offerMaxChars}
-              placeholder="למשל: דוגמית חינם לכל נגרייה שמבקשת הצעה"
-              className="mt-1 h-11 w-full rounded-xl border border-stone-300 px-3"
-            />
-          </label>
-          <label className="block">
-            <span className="text-sm font-bold text-stone-600">קישור שלכם (אתר, קטלוג), לא חובה</span>
-            <input
-              value={link}
-              onChange={(e) => setLink(e.target.value)}
-              dir="ltr"
-              placeholder="https://"
-              className="mt-1 h-11 w-full rounded-xl border border-stone-300 px-3 text-left"
-            />
-          </label>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={() => run('stand', () => send('/api/supplier/expo/stand', 'PATCH', { offer_text: offer, external_url: link }), 'נשמר')}
-              className="h-11 rounded-xl bg-[#1E2A3B] px-5 font-bold text-white disabled:opacity-60"
-            >
-              שמירה
-            </button>
-            <label className="flex items-center gap-2 text-sm text-stone-700">
-              <input
-                type="checkbox"
-                checked={stand.optedOut}
-                disabled={busy !== null}
-                onChange={(e) => run('optout', () => send('/api/supplier/expo/stand', 'PATCH', { opted_out: e.target.checked }))}
-              />
-              לא משתתפים במהדורה הזו
-            </label>
-          </div>
-        </section>
-      )}
+      <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+        <h2 className="text-lg font-bold text-stone-900">חדש לתערוכה</h2>
+        <p className="text-sm text-stone-600">
+          מה שתרצו שנגריות יראו ראשון. מוצר ותיק יכול להיות חדש למי שלא מכיר אותו. לכל פריט: שורה של &quot;מה חדש&quot;, הסבר קצר, ותמונות או סרטון עד {EXPO_LIMITS.videoMaxSeconds} שניות.
+        </p>
 
-      {stand.hall && (
-        <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
-          <h2 className="text-lg font-bold text-stone-900">חדש לתערוכה</h2>
-          <p className="text-sm text-stone-600">
-            מה שתרצו שנגריות יראו ראשון. מוצר ותיק יכול להיות חדש למי שלא מכיר אותו. לכל פריט: שורה של &quot;מה חדש&quot;, הסבר קצר, ותמונות או סרטון עד {EXPO_LIMITS.videoMaxSeconds} שניות.
-          </p>
-
-          <div className="flex flex-wrap gap-2">
-            {choices.length > 0 && (
-              <>
-                <select value={pick} onChange={(e) => setPick(e.target.value)} className="h-11 min-w-0 flex-1 rounded-xl border border-stone-300 px-3">
-                  <option value="">בחרו מוצר מהקטלוג שלכם</option>
-                  {choices.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.name}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  disabled={!pick || busy !== null}
-                  onClick={() => run('add', async () => {
-                    await send('/api/supplier/expo/items', 'POST', { product_id: pick })
-                    setPick('')
-                  }, 'הפריט נוסף')}
-                  className="h-11 rounded-xl bg-amber-500 px-4 font-bold text-stone-900 disabled:opacity-50"
-                >
-                  הוספה
-                </button>
-              </>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <input
-              value={freeTitle}
-              onChange={(e) => setFreeTitle(e.target.value)}
-              maxLength={120}
-              placeholder="או פריט שלא בקטלוג (שירות, תוכנה, פרויקט)"
-              className="h-11 min-w-0 flex-1 rounded-xl border border-stone-300 px-3"
-            />
-            <button
-              type="button"
-              disabled={!freeTitle.trim() || busy !== null}
-              onClick={() => run('add-free', async () => {
-                await send('/api/supplier/expo/items', 'POST', { title_he: freeTitle })
-                setFreeTitle('')
-              }, 'הפריט נוסף')}
-              className="h-11 rounded-xl border border-stone-300 px-4 font-bold text-stone-800 disabled:opacity-50"
-            >
-              הוספה
-            </button>
-          </div>
-
-          {stand.items.length === 0 ? (
-            <p className="rounded-xl bg-stone-50 p-4 text-center text-stone-600">עוד אין פריטים. פריט אחד מספיק כדי שהביתן יופיע.</p>
-          ) : (
-            <ul className="grid gap-3">
-              {stand.items.map((item) => (
-                <ItemCard
-                  key={item.id}
-                  item={item}
-                  media={stand.media.filter((m) => m.itemId === item.id)}
-                  busy={busy}
-                  onSave={(fields) => run(`item-${item.id}`, () => send('/api/supplier/expo/items', 'PATCH', { id: item.id, ...fields }), 'נשמר')}
-                  onDelete={() => {
-                    if (!window.confirm(`להוריד את "${item.title}" מהביתן?`)) return
-                    void run(`del-${item.id}`, () => send(`/api/supplier/expo/items?id=${item.id}`, 'DELETE'))
-                  }}
-                  onFiles={(files) => uploadMany(files, item.id)}
-                  onDeleteMedia={(id) => run(`media-del-${id}`, () => send(`/api/supplier/expo/media?id=${id}`, 'DELETE'))}
-                />
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      {stand.hall && (
-        <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
-          <div className="flex items-center gap-3">
-            <h2 className="flex-1 text-lg font-bold text-stone-900">גלריית הביתן</h2>
-            <span className="tnum text-sm font-bold text-stone-600">
-              {stand.imageCount} מתוך {EXPO_LIMITS.imagesPerStand} תמונות
-            </span>
-          </div>
-          <input
-            ref={galleryInput}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              uploadMany(e.target.files, null)
-              e.target.value = ''
-            }}
-          />
-          <button
-            type="button"
-            disabled={busy !== null || stand.imageCount >= EXPO_LIMITS.imagesPerStand}
-            onClick={() => galleryInput.current?.click()}
-            className="inline-flex h-11 items-center gap-2 rounded-xl border border-stone-300 px-4 font-bold text-stone-800 disabled:opacity-50"
-          >
-            <ImagePlus size={18} /> {busy === 'gallery' ? 'מעלה...' : 'הוספת תמונות'}
-          </button>
-          <MediaGrid media={stand.media.filter((m) => m.itemId === null && m.kind === 'image')} busy={busy} onDelete={(id) => run(`media-del-${id}`, () => send(`/api/supplier/expo/media?id=${id}`, 'DELETE'))} />
-        </section>
-      )}
-
-      {stand.hall && (
-        <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
-          <div className="flex items-center gap-3">
-            <h2 className="flex-1 text-lg font-bold text-stone-900">קטלוגים להורדה</h2>
-            <span className="tnum text-sm font-bold text-stone-600">
-              {stand.catalogCount} מתוך {EXPO_LIMITS.catalogsPerStand}
-            </span>
-          </div>
-          <p className="text-sm text-stone-600">קובצי PDF עד {EXPO_LIMITS.largeFileMaxBytes / 1024 / 1024}MB. נגריות יוכלו לפתוח ולהוריד אותם מהביתן.</p>
-          <input
-            ref={catalogInput}
-            type="file"
-            accept="application/pdf"
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              uploadMany(e.target.files, null, 'catalog')
-              e.target.value = ''
-            }}
-          />
-          <button
-            type="button"
-            disabled={busy !== null || stand.catalogCount >= EXPO_LIMITS.catalogsPerStand}
-            onClick={() => catalogInput.current?.click()}
-            className="inline-flex h-11 items-center gap-2 rounded-xl border border-stone-300 px-4 font-bold text-stone-800 disabled:opacity-50"
-          >
-            <FileText size={18} /> {busy === 'catalog' ? 'מעלה...' : 'הוספת קטלוג'}
-          </button>
-          {stand.catalogCount > 0 && (
-            <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200">
-              {stand.media
-                .filter((m) => m.kind === 'catalog')
-                .map((m, index) => (
-                  <li key={m.id} className="flex items-center gap-3 px-3 py-2">
-                    <FileText size={18} className="shrink-0 text-red-700" />
-                    <a href={m.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate font-semibold text-stone-800 underline">
-                      קטלוג {index + 1}
-                    </a>
-                    <button
-                      type="button"
-                      aria-label="מחיקת הקטלוג"
-                      disabled={busy !== null}
-                      onClick={() => run(`media-del-${m.id}`, () => send(`/api/supplier/expo/media?id=${m.id}`, 'DELETE'))}
-                      className="grid h-9 w-9 place-items-center rounded-lg text-stone-500 hover:bg-stone-100"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </li>
+        <div className="flex flex-wrap gap-2">
+          {choices.length > 0 && (
+            <>
+              <select value={pick} onChange={(e) => setPick(e.target.value)} className="h-11 min-w-0 flex-1 rounded-xl border border-stone-300 px-3">
+                <option value="">בחרו מוצר מהקטלוג שלכם</option>
+                {choices.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.name}
+                  </option>
                 ))}
-            </ul>
+              </select>
+              <button
+                type="button"
+                disabled={!pick || busy !== null}
+                onClick={() => run('add', async () => {
+                  await send('/api/supplier/expo/items', 'POST', { product_id: pick })
+                  setPick('')
+                }, 'הפריט נוסף')}
+                className="h-11 rounded-xl bg-amber-500 px-4 font-bold text-stone-900 disabled:opacity-50"
+              >
+                הוספה
+              </button>
+            </>
           )}
-        </section>
-      )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <input
+            value={freeTitle}
+            onChange={(e) => setFreeTitle(e.target.value)}
+            maxLength={120}
+            placeholder="או פריט שלא בקטלוג (שירות, תוכנה, פרויקט)"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-stone-300 px-3"
+          />
+          <button
+            type="button"
+            disabled={!freeTitle.trim() || busy !== null}
+            onClick={() => run('add-free', async () => {
+              await send('/api/supplier/expo/items', 'POST', { title_he: freeTitle })
+              setFreeTitle('')
+            }, 'הפריט נוסף')}
+            className="h-11 rounded-xl border border-stone-300 px-4 font-bold text-stone-800 disabled:opacity-50"
+          >
+            הוספה
+          </button>
+        </div>
+
+        {stand.items.length === 0 ? (
+          <p className="rounded-xl bg-stone-50 p-4 text-center text-stone-600">עוד אין פריטים. פריט אחד מספיק כדי שהביתן יופיע.</p>
+        ) : (
+          <ul className="grid gap-3">
+            {stand.items.map((item) => (
+              <ItemCard
+                key={item.id}
+                item={item}
+                media={stand.media.filter((m) => m.itemId === item.id)}
+                busy={busy}
+                onSave={(fields) => run(`item-${item.id}`, () => send('/api/supplier/expo/items', 'PATCH', { id: item.id, ...fields }), 'נשמר')}
+                onDelete={() => {
+                  if (!window.confirm(`להוריד את "${item.title}" מהביתן?`)) return
+                  void run(`del-${item.id}`, () => send(`/api/supplier/expo/items?id=${item.id}`, 'DELETE'))
+                }}
+                onFiles={(files) => uploadMany(files, item.id)}
+                onDeleteMedia={(id) => run(`media-del-${id}`, () => send(`/api/supplier/expo/media?id=${id}`, 'DELETE'))}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+        <div className="flex items-center gap-3">
+          <h2 className="flex-1 text-lg font-bold text-stone-900">גלריית הביתן</h2>
+          <span className="tnum text-sm font-bold text-stone-600">
+            {stand.imageCount} מתוך {EXPO_LIMITS.imagesPerStand} תמונות
+          </span>
+        </div>
+        <input
+          ref={galleryInput}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            uploadMany(e.target.files, null)
+            e.target.value = ''
+          }}
+        />
+        <button
+          type="button"
+          disabled={busy !== null || stand.imageCount >= EXPO_LIMITS.imagesPerStand}
+          onClick={() => galleryInput.current?.click()}
+          className="inline-flex h-11 items-center gap-2 rounded-xl border border-stone-300 px-4 font-bold text-stone-800 disabled:opacity-50"
+        >
+          <ImagePlus size={18} /> {busy === 'gallery' ? 'מעלה...' : 'הוספת תמונות'}
+        </button>
+        <p className="text-sm text-stone-600">הכוכב בוחר את התמונה הראשית, זו שבראש הביתן.</p>
+        <MediaGrid
+          media={stand.media.filter((m) => m.itemId === null && m.kind === 'image')}
+          busy={busy}
+          heroId={stand.heroMediaId}
+          onHero={(id) => run('hero', () => send('/api/supplier/expo/stand', 'PATCH', { hero_media_id: id }), 'התמונה הראשית נשמרה')}
+          onDelete={(id) => run(`media-del-${id}`, () => send(`/api/supplier/expo/media?id=${id}`, 'DELETE'))}
+        />
+      </section>
+
+      <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+        <div className="flex items-center gap-3">
+          <h2 className="flex-1 text-lg font-bold text-stone-900">קטלוגים להורדה</h2>
+          <span className="tnum text-sm font-bold text-stone-600">
+            {stand.catalogCount} מתוך {EXPO_LIMITS.catalogsPerStand}
+          </span>
+        </div>
+        <p className="text-sm text-stone-600">קובצי PDF עד {EXPO_LIMITS.largeFileMaxBytes / 1024 / 1024}MB. נגריות יוכלו לפתוח ולהוריד אותם מהביתן.</p>
+        <input
+          ref={catalogInput}
+          type="file"
+          accept="application/pdf"
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            uploadMany(e.target.files, null, 'catalog')
+            e.target.value = ''
+          }}
+        />
+        <button
+          type="button"
+          disabled={busy !== null || stand.catalogCount >= EXPO_LIMITS.catalogsPerStand}
+          onClick={() => catalogInput.current?.click()}
+          className="inline-flex h-11 items-center gap-2 rounded-xl border border-stone-300 px-4 font-bold text-stone-800 disabled:opacity-50"
+        >
+          <FileText size={18} /> {busy === 'catalog' ? 'מעלה...' : 'הוספת קטלוג'}
+        </button>
+        {stand.catalogCount > 0 && (
+          <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200">
+            {stand.media
+              .filter((m) => m.kind === 'catalog')
+              .map((m, index) => (
+                <li key={m.id} className="flex items-center gap-3 px-3 py-2">
+                  <FileText size={18} className="shrink-0 text-red-700" />
+                  <a href={m.url} target="_blank" rel="noreferrer" className="shrink-0 text-sm font-bold text-stone-700 underline">
+                  פתיחה
+                </a>
+                <input
+                  defaultValue={m.title ?? `קטלוג ${index + 1}`}
+                  maxLength={EXPO_LIMITS.catalogTitleMaxChars}
+                  aria-label="שם הקטלוג"
+                  disabled={busy !== null}
+                  onBlur={(e) => {
+                    const title = e.target.value.trim()
+                    if (title && title !== (m.title ?? `קטלוג ${index + 1}`)) void run(`title-${m.id}`, () => send('/api/supplier/expo/media', 'PATCH', { id: m.id, title }), 'השם נשמר')
+                  }}
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-stone-200 px-2 font-semibold text-stone-800"
+                />
+                  <button
+                    type="button"
+                    aria-label="מחיקת הקטלוג"
+                    disabled={busy !== null}
+                    onClick={() => run(`media-del-${m.id}`, () => send(`/api/supplier/expo/media?id=${m.id}`, 'DELETE'))}
+                    className="grid h-9 w-9 place-items-center rounded-lg text-stone-500 hover:bg-stone-100"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </li>
+              ))}
+          </ul>
+        )}
+      </section>
 
       {message && (
         <p role="status" className={`sticky bottom-3 rounded-xl px-4 py-3 font-bold shadow ${message.kind === 'ok' ? 'bg-emerald-700 text-white' : 'bg-red-700 text-white'}`}>
@@ -479,7 +490,20 @@ function ItemCard({
   )
 }
 
-function MediaGrid({ media, busy, onDelete }: { media: StandMedia[]; busy: string | null; onDelete: (id: string) => void }) {
+function MediaGrid({
+  media,
+  busy,
+  onDelete,
+  heroId,
+  onHero,
+}: {
+  media: StandMedia[]
+  busy: string | null
+  onDelete: (id: string) => void
+  /** With onHero: the gallery image chosen for the top of the stand. */
+  heroId?: string | null
+  onHero?: (id: string) => void
+}) {
   if (!media.length) return null
   return (
     <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -492,6 +516,18 @@ function MediaGrid({ media, busy, onDelete }: { media: StandMedia[]; busy: strin
             <img src={m.url} alt="" className="aspect-square w-full object-cover" />
           )}
           {m.kind === 'video' && <span className="absolute start-1 top-1 rounded bg-black/70 px-1.5 text-xs font-bold text-white">{m.durationSeconds?.toFixed(0)} שנ׳</span>}
+          {onHero && (
+            <button
+              type="button"
+              aria-label="תמונה ראשית"
+              aria-pressed={heroId === m.id}
+              disabled={busy !== null}
+              onClick={() => onHero(m.id)}
+              className={`absolute start-1 top-1 grid h-7 w-7 place-items-center rounded-full ${heroId === m.id ? 'bg-amber-400 text-stone-900' : 'bg-white/90 text-stone-700'}`}
+            >
+              <Star size={14} className={heroId === m.id ? 'fill-current' : ''} />
+            </button>
+          )}
           <button
             type="button"
             aria-label="מחיקה"

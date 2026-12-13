@@ -594,6 +594,7 @@ export type Database = {
           sort_order: number
           storage_path: string
           supplier_id: string
+          title: string | null
         }
         Insert: {
           bytes: number
@@ -606,6 +607,7 @@ export type Database = {
           sort_order?: number
           storage_path: string
           supplier_id: string
+          title?: string | null
         }
         Update: {
           bytes?: number
@@ -618,6 +620,7 @@ export type Database = {
           sort_order?: number
           storage_path?: string
           supplier_id?: string
+          title?: string | null
         }
         Relationships: [
           {
@@ -694,18 +697,66 @@ export type Database = {
           },
         ]
       }
+      expo_saves: {
+        Row: {
+          carpenter_id: string
+          created_at: string
+          id: string
+          item_id: string | null
+          stand_id: string
+        }
+        Insert: {
+          carpenter_id: string
+          created_at?: string
+          id?: string
+          item_id?: string | null
+          stand_id: string
+        }
+        Update: {
+          carpenter_id?: string
+          created_at?: string
+          id?: string
+          item_id?: string | null
+          stand_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expo_saves_carpenter_id_fkey"
+            columns: ["carpenter_id"]
+            isOneToOne: false
+            referencedRelation: "carpenters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expo_saves_stand_id_fkey"
+            columns: ["stand_id"]
+            isOneToOne: false
+            referencedRelation: "expo_stands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expo_saves_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "expo_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       expo_stands: {
         Row: {
           booth_no: number | null
           created_at: string
           edition_id: string
           external_url: string | null
-          hall: string
+          hall_no: number | null
+          hero_media_id: string | null
           id: string
           offer_text: string | null
           opted_out: boolean
           ready_at: string | null
           supplier_id: string
+          tagline: string | null
           updated_at: string
         }
         Insert: {
@@ -713,12 +764,14 @@ export type Database = {
           created_at?: string
           edition_id: string
           external_url?: string | null
-          hall: string
+          hall_no?: number | null
+          hero_media_id?: string | null
           id?: string
           offer_text?: string | null
           opted_out?: boolean
           ready_at?: string | null
           supplier_id: string
+          tagline?: string | null
           updated_at?: string
         }
         Update: {
@@ -726,15 +779,24 @@ export type Database = {
           created_at?: string
           edition_id?: string
           external_url?: string | null
-          hall?: string
+          hall_no?: number | null
+          hero_media_id?: string | null
           id?: string
           offer_text?: string | null
           opted_out?: boolean
           ready_at?: string | null
           supplier_id?: string
+          tagline?: string | null
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "expo_stands_hero_media_id_fkey"
+            columns: ["hero_media_id"]
+            isOneToOne: false
+            referencedRelation: "expo_media"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "expo_stands_edition_id_fkey"
             columns: ["edition_id"]
@@ -3463,6 +3525,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      expo_assign_booth: {
+        Args: { p_per_hall?: number; p_stand_id: string }
+        Returns: undefined
+      }
       post_message: {
         Args: { p_body: string; p_client_id?: string; p_sender: string; p_thread: string }
         Returns: Database["public"]["Tables"]["messages"]["Row"]

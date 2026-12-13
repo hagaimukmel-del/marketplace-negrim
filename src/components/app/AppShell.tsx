@@ -282,8 +282,8 @@ export default function AppShell({
         </main>
       </div>
 
-      {/* FAB Agent Button - Phone only; kept off the cart so nothing sits over the send button */}
-      {!cartActive && (
+      {/* FAB Agent Button - Phone only; kept off the cart and an exhibition stand, so nothing sits over their own buttons */}
+      {!cartActive && !pathname.startsWith('/app/expo/stands/') && (
       <button
         onClick={() => setIsOpen(true)}
         className="fixed bottom-24 start-4 z-30 flex h-16 w-16 items-center justify-center rounded-full border-[3px] border-white bg-brand-soft shadow-[0_8px_24px_rgba(30,42,59,.35)] transition-shadow hover:shadow-[0_12px_32px_rgba(30,42,59,.45)] active:scale-95 md:hidden"

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin'
-import { checkMedia, EXPO_LIMITS } from '@/lib/expo'
+import { catalogTitle, checkMedia, EXPO_LIMITS } from '@/lib/expo'
 import { EXPO_BUCKET, mediaKindOf, mediaPath, ownsMediaPath, pathKind, type MediaKind } from '@/lib/expo-stand'
-import { expoWriteContext, readJson } from '../context'
+import { expoWriteContext, optionalText, readJson } from '../context'
 
 const UUID = /^[0-9a-f-]{36}$/i
 
@@ -11,7 +11,7 @@ const UUID = /^[0-9a-f-]{36}$/i
  * through the site's own server (Vercel caps a request body far below 15MB):
  *   action 'sign':   the limits are checked and a one-time upload URL issued;
  *   action 'commit': after the browser uploaded, the file is recorded. The
- *                    database enforces the limits again (50 images, video 10s).
+ *                    database enforces the limits again (50 images, 10 catalogues, video 60s).
  */
 export async function POST(request: NextRequest) {
   const context = await expoWriteContext()
@@ -93,6 +93,7 @@ export async function POST(request: NextRequest) {
         bytes: storedBytes,
         duration_seconds: kind === 'video' ? durationSeconds : null,
         sort_order: kind === 'catalog' ? catalogs : count,
+        title: kind === 'catalog' && typeof body.file_name === 'string' ? catalogTitle(body.file_name) : null,
       })
       .select('id')
       .single()
@@ -105,6 +106,29 @@ export async function POST(request: NextRequest) {
   }
 
   return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 })
+}
+
+/** A catalogue's name on the stand. */
+export async function PATCH(request: NextRequest) {
+  const context = await expoWriteContext()
+  if ('error' in context) return context.error
+  const { supplier, edition } = context
+  const body = await readJson(request)
+  const title = body ? optionalText(body, 'title', EXPO_LIMITS.catalogTitleMaxChars) : false
+  if (!body || typeof body.id !== 'string' || !UUID.test(body.id) || title === undefined || title === false) {
+    return NextResponse.json({ error: `שם הקטלוג עד ${EXPO_LIMITS.catalogTitleMaxChars} תווים` }, { status: 400 })
+  }
+  const { data, error } = await getSupabaseAdmin()
+    .from('expo_media')
+    .update({ title })
+    .eq('id', body.id)
+    .eq('edition_id', edition.id)
+    .eq('supplier_id', supplier.id)
+    .eq('kind', 'catalog')
+    .select('id')
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (!data.length) return NextResponse.json({ error: 'הקטלוג לא נמצא' }, { status: 404 })
+  return NextResponse.json({ ok: true })
 }
 
 export async function DELETE(request: NextRequest) {
