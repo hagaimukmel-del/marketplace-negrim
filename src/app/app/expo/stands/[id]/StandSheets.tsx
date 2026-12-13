@@ -79,7 +79,7 @@ export function ItemSheet({
       <FileText size={18} aria-hidden /> בקשת הצעת מחיר
     </button>
   )
-  const more = item.images.slice(item.video ? 0 : 1)
+  const more = item.video && item.images.length > 1 ? item.images : item.images.slice(1)
   return (
     <Sheet label={item.title} onClose={onClose}>
       {item.video ? (
