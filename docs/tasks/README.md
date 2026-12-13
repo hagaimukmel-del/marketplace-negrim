@@ -52,7 +52,7 @@ python .claude/skills/product-map/scripts/task_index.py
 ## Index
 
 <!-- INDEX:START -->
-28 open of 37.
+29 open of 39.
 
 | ID | Pri | Status | Type | Area | Title | Blocked by |
 |---|---|---|---|---|---|---|
@@ -61,7 +61,6 @@ python .claude/skills/product-map/scripts/task_index.py
 | [T-032](T-032.md) | P1 | in-progress | ops | 01-public-onboarding | Login codes and Google sign-in: apply the migration and configure Google |  |
 | [T-036](T-036.md) | P1 | in-progress | incomplete | 02-carpenter-app | Reliable supplier-carpenter communication (communication plan, steps 1-7) |  |
 | [T-037](T-037.md) | P1 | in-progress | ops | 06-supplier-console | Supplier login codes: apply the migration |  |
-| [T-038](T-038.md) | P1 | open | incomplete | 01-public-onboarding | Terms review fixes (wording, privacy, supplier annex, lawyer) | lawyer review (owner) |
 | [T-022](T-022.md) | P2 | in-progress | future | 04-orders-fulfilment | Purchase order and price quote as a file, per supplier | T-007 (agent tool only) |
 | [T-023](T-023.md) | P2 | in-progress | future | 05-catalogue-pricing | Per-supplier price visibility and quote requests (RFQ) | migration 20261011140000 (T-028) |
 | [T-025](T-025.md) | P2 | in-progress | future | 02-carpenter-app | Internal messages between carpenter and supplier |  |
@@ -74,6 +73,8 @@ python .claude/skills/product-map/scripts/task_index.py
 | [T-006](T-006.md) | P1 | open | promise-gap | 05-catalogue-pricing | Catalogue breadth: boards, timber, hardware, tools | T-002 |
 | [T-011](T-011.md) | P1 | open | ops | 03-agent-chat | End-to-end test of the agent chat on staging | env files (work PC) |
 | [T-012](T-012.md) | P1 | open | debt | 10-platform | Test data seeded into production by migrations |  |
+| [T-038](T-038.md) | P1 | open | incomplete | 01-public-onboarding | Terms review fixes (wording, privacy, supplier annex, lawyer) | lawyer review (owner) |
+| [T-039](T-039.md) | P1 | open | ops | 14-expo-survey | Expo demand check: migration, switch, privacy text | owner's explicit yes for production and the switch |
 | [T-004](T-004.md) | P2 | open | incomplete | 03-agent-chat | Agent: comparison answer | T-002 |
 | [T-005](T-005.md) | P2 | open | promise-gap | 05-catalogue-pricing | Real stock availability |  |
 | [T-007](T-007.md) | P2 | open | decision | 03-agent-chat | Decide: keyword agent vs LLM |  |
@@ -84,7 +85,6 @@ python .claude/skills/product-map/scripts/task_index.py
 | [T-019](T-019.md) | P3 | open | decision | 10-platform | CLAUDE.md rules vs reality: Zod, @supabase/ssr, Server Components |  |
 | [T-029](T-029.md) | P3 | open | incomplete | 04-orders-fulfilment | Email confirm link can only confirm all of an order |  |
 | [T-033](T-033.md) | P3 | open | future | 01-public-onboarding | Login code by WhatsApp | T-032 |
-| [T-031](T-031.md) | P3 | done | debt | 10-platform | Rate limits survive across serverless instances |  |
 | [T-008](T-008.md) | P0 | done | ops | 03-agent-chat | Apply migration supplier_contact_requests |  |
 | [T-010](T-010.md) | P2 | done | incomplete | 03-agent-chat | "פנה לספק" should notify the supplier | T-008 |
 | [T-020](T-020.md) | P2 | done | future | 01-public-onboarding | Email the account owner when a new device signs in |  |
@@ -94,4 +94,5 @@ python .claude/skills/product-map/scripts/task_index.py
 | [T-017](T-017.md) | P3 | done | incomplete | 03-agent-chat | Product documents visible to all carpenters |  |
 | [T-018](T-018.md) | P3 | done | debt | 02-carpenter-app | Legacy /order search page | T-001 |
 | [T-027](T-027.md) | P3 | done | incomplete | 04-orders-fulfilment | Supplier logo on the purchase order and in the carpenter app |  |
+| [T-031](T-031.md) | P3 | done | debt | 10-platform | Rate limits survive across serverless instances |  |
 <!-- INDEX:END -->
