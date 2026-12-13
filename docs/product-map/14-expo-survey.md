@@ -1,6 +1,6 @@
 # 14. בדיקת ביקוש — תערוכת הנגרות (`/expo/*`)
 
-Verified: 2026-12-09.
+Verified: 2026-12-13.
 
 ## Purpose
 A demand check before building the full exhibition module (area 13, frozen on its own branch):
@@ -9,8 +9,9 @@ a planned carpentry exhibition. The operator reads the answers, the reasons and 
 `/admin/expo-survey`. Spec by the owner, 2026-12-09.
 
 ## Entry points
-- Public: `/expo/suppliers`, `/expo/carpenters`, `/expo/about?audience=supplier|carpenter`.
-  No shared `/expo` page (owner). All `noindex`.
+- Public: `/expo` (shared entry page, the one link to send: explains the exhibition and sends each
+  audience to its own question; owner asked for it 2026-12-13), `/expo/suppliers`,
+  `/expo/carpenters`, `/expo/about?audience=supplier|carpenter`. All `noindex`.
 - API: `POST /api/expo/vote` (vote, follow-up answers, contact, consent; one row per visitor and
   audience, updated in place), `POST /api/expo/event` (client measurement events).
 - Admin: `/admin/expo-survey` (nav "בדיקת ביקוש"), `POST /api/admin/expo-survey` (status, note, targets).
@@ -22,7 +23,11 @@ a planned carpentry exhibition. The operator reads the answers, the reasons and 
 - `src/lib/expo-survey-server.ts`: the switch (`EXPO_SURVEY_OPEN`), `saveVote`, events, IP hash,
   admin reads and writes.
 - `src/app/api/expo/guard.ts`: switch, same origin, body size, rate limit, shared by both routes.
-- `src/app/expo/`: pages and all copy (`content.ts`). `src/components/expo/`: `VoteBox`,
+- `src/app/expo/`: pages and all copy (`content.ts`); `page.tsx` is the entry page, its two doors in
+  `components/expo/EntryChoice.tsx`. Its view and the door picked are ordinary events with
+  `detail='entry'` (the view has no audience, so it never counts as either side's visitor); the
+  report shows them with ready UTM links to send (`admin/(guarded)/expo-survey/ShareLinks.tsx`).
+- `src/components/expo/`: `VoteBox`,
   `ExpoTracker`, `ExpoFaq`, `AudienceSwitch`, header and footer, and `expo-client.ts`
   (anonymous visitor id, first-touch UTM, `track`).
 - Illustrations in `public/expo/`, each captioned "המחשה רעיונית של התערוכה המתוכננת".

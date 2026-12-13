@@ -431,7 +431,12 @@ export interface SurveySummary {
   reasons: Record<Audience, CountRow[]>
   freeText: { audience: Audience; text: string; at: string }[]
   targets: Record<TargetKey, number>
+  /** The shared entry page (/expo): who opened it and which side they picked. */
+  entry: { visitors: number; toSupplier: number; toCarpenter: number }
 }
+
+/** The `detail` the shared entry page (/expo) puts on its view and on the audience it sends to. */
+export const ENTRY_DETAIL = 'entry'
 
 function emptyAudience(): AudienceSummary {
   return { visitors: 0, votes: 0, yes: 0, maybe: 0, no: 0, contacts: 0, aboutVisitors: 0, votesAfterAbout: 0, positiveAfterAbout: 0, positiveWithoutAbout: 0, committed: 0 }
@@ -462,7 +467,14 @@ export function summarize(responses: ResponseRow[], events: EventRow[], targets:
   const channelOf = new Map<string, string>()
   const channelVisitors = new Map<string, Set<string>>()
 
+  const entryVisitors = new Set<string>()
+  const entryChoice: Record<Audience, Set<string>> = { supplier: new Set(), carpenter: new Set() }
+
   for (const event of events) {
+    if (event.detail === ENTRY_DETAIL) {
+      if (event.event === 'expo_landing_view') entryVisitors.add(event.visitor_id)
+      if (event.event === 'expo_audience_selected' && event.audience) entryChoice[event.audience].add(event.visitor_id)
+    }
     if (!VIEW_EVENTS.has(event.event) || !event.audience) continue
     visitors[event.audience].add(event.visitor_id)
     if (event.event === 'expo_about_view') aboutVisitors[event.audience].add(event.visitor_id)
@@ -532,6 +544,7 @@ export function summarize(responses: ResponseRow[], events: EventRow[], targets:
     reasons: { supplier: countBy(reasons.supplier, REASONS.supplier), carpenter: countBy(reasons.carpenter, REASONS.carpenter) },
     freeText: freeText.sort((a, b) => b.at.localeCompare(a.at)),
     targets,
+    entry: { visitors: entryVisitors.size, toSupplier: entryChoice.supplier.size, toCarpenter: entryChoice.carpenter.size },
   }
 }
 
