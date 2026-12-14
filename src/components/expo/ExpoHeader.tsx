@@ -7,7 +7,7 @@ import type { Audience, SurveyPage, Utm } from '@/lib/expo-survey'
 import { rememberUtm, track } from './expo-client'
 
 /** The site's own logo, the event's name, and a plain "in planning" badge. No menu. */
-export function ExpoHeader({ audience, page, utm }: { audience: Audience; page: SurveyPage; utm: Utm }) {
+export function ExpoHeader({ audience, page, utm }: { audience: Audience | null; page: SurveyPage; utm: Utm }) {
   return (
     <header className="border-b border-hair bg-white">
       <div className="mx-auto flex h-15 max-w-[1080px] items-center gap-3.5 px-5 sm:h-16">
@@ -24,7 +24,7 @@ export function ExpoHeader({ audience, page, utm }: { audience: Audience; page: 
   )
 }
 
-export function ExpoFooter({ audience, page, utm }: { audience: Audience; page: SurveyPage; utm: Utm }) {
+export function ExpoFooter({ audience, page, utm }: { audience: Audience | null; page: SurveyPage; utm: Utm }) {
   return (
     <footer className="mt-4 border-t border-hair py-6 pb-10 text-[14.5px] text-faint">
       <div className="mx-auto flex max-w-[1080px] flex-wrap justify-between gap-4 px-5">

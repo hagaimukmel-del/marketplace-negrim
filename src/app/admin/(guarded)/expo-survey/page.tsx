@@ -12,6 +12,7 @@ import {
 import { expoSurveyOpen, loadSurveyData } from '@/lib/expo-survey-server'
 import TargetsEditor from './TargetsEditor'
 import ResponsesTable from './ResponsesTable'
+import ShareLinks from './ShareLinks'
 
 export const dynamic = 'force-dynamic'
 
@@ -112,11 +113,13 @@ export default async function ExpoSurveyPage() {
           ) : (
             <span className="font-bold text-stone-900">סגורים לציבור (EXPO_SURVEY_OPEN כבוי)</span>
           )}
-          : <a className="underline" href="/expo/suppliers">/expo/suppliers</a> · <a className="underline" href="/expo/carpenters">/expo/carpenters</a> ·{' '}
+          : <a className="underline" href="/expo">/expo</a> (דף הכניסה) · <a className="underline" href="/expo/suppliers">/expo/suppliers</a> · <a className="underline" href="/expo/carpenters">/expo/carpenters</a> ·{' '}
           <a className="underline" href="/expo/about">/expo/about</a>. ההצבעות שלך כמנהל נשמרות כבדיקה ולא נספרות. מבקרים ייחודיים הם הערכה: דפדפן
           שנוקה או מכשיר שני נספרים פעמיים.
         </p>
       </div>
+
+      <ShareLinks entry={summary.entry} />
 
       <TargetsEditor
         rows={TARGET_KEYS.map((key) => ({ key, label: TARGET_LABELS[key], target: data.targets[key], current: progress[key] }))}

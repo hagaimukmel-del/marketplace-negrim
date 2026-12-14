@@ -127,4 +127,19 @@ describe('summarize', () => {
     // A "yes" is interest; only the operator's status makes a committed supplier.
     expect(progress).toEqual({ suppliers_interested: 2, suppliers_committed: 1, carpenters_yes: 1, carpenters_contact: 1 })
   })
+
+  it('counts the shared entry page apart from the two audiences', () => {
+    const events: EventRow[] = [
+      { visitor_id: 'v1', audience: null, event: 'expo_landing_view', detail: 'entry', utm_source: 'whatsapp', utm_medium: 'direct' },
+      { visitor_id: 'v1', audience: null, event: 'expo_landing_view', detail: 'entry', utm_source: 'whatsapp', utm_medium: 'direct' },
+      { visitor_id: 'v2', audience: null, event: 'expo_landing_view', detail: 'entry', utm_source: null, utm_medium: null },
+      { visitor_id: 'v1', audience: 'carpenter', event: 'expo_audience_selected', detail: 'entry', utm_source: null, utm_medium: null },
+      { visitor_id: 'v1', audience: 'carpenter', event: 'expo_landing_view', detail: null, utm_source: 'whatsapp', utm_medium: 'direct' },
+    ]
+    const s = summarize([], events, DEFAULT_TARGETS)
+    expect(s.entry).toEqual({ visitors: 2, toSupplier: 0, toCarpenter: 1 })
+    // The entry view has no audience, so it does not inflate either side's visitors.
+    expect(s.byAudience.carpenter.visitors).toBe(1)
+    expect(s.byAudience.supplier.visitors).toBe(0)
+  })
 })
