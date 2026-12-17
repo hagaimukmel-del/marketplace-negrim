@@ -30,12 +30,45 @@ export const SUBJECT_MAX = 150
 export const BODY_MAX = 5000
 
 export type MailSide = 'supplier' | 'carpenter'
-export type MailAudience = 'suppliers' | 'carpenters' | 'carpenters_all'
 
+/**
+ * The exhibition survey's supplier respondents, by their answer (owner,
+ * 2026-12-17): one general message per group from /admin/expo-survey. Only
+ * those who ticked consent and left an email are mailed. Their consent was to
+ * be contacted about the exhibition only (lib/expo-survey.ts), so such a
+ * mailing is never advertising.
+ */
+export type SurveyMailAudience = 'expo_survey_yes' | 'expo_survey_maybe' | 'expo_survey_no'
+export type MailAudience = 'suppliers' | 'carpenters' | 'carpenters_all' | SurveyMailAudience
+
+/** The lists on /admin/communication. The survey groups live on /admin/expo-survey. */
 export const MAIL_AUDIENCES: MailAudience[] = ['suppliers', 'carpenters', 'carpenters_all']
+export const SURVEY_MAIL_AUDIENCES: SurveyMailAudience[] = ['expo_survey_yes', 'expo_survey_maybe', 'expo_survey_no']
 
 export function isMailAudience(value: unknown): value is MailAudience {
-  return MAIL_AUDIENCES.includes(value as MailAudience)
+  return MAIL_AUDIENCES.includes(value as MailAudience) || isSurveyMailAudience(value)
+}
+
+export function isSurveyMailAudience(value: unknown): value is SurveyMailAudience {
+  return SURVEY_MAIL_AUDIENCES.includes(value as SurveyMailAudience)
+}
+
+/** The survey answer a group is made of. */
+export function surveyAnswerOf(audience: SurveyMailAudience): 'yes' | 'maybe' | 'no' {
+  return audience === 'expo_survey_yes' ? 'yes' : audience === 'expo_survey_maybe' ? 'maybe' : 'no'
+}
+
+/**
+ * Whether one survey response may get the group's message: a supplier's real
+ * answer (not the operator's test), with the consent box ticked and an email.
+ */
+export function maySurveyRespondentBeMailed(row: {
+  audience: string
+  is_test: boolean
+  consent_at: string | null
+  email: string | null
+}): boolean {
+  return row.audience === 'supplier' && !row.is_test && Boolean(row.consent_at) && Boolean(row.email && row.email.includes('@'))
 }
 
 export interface MailDraft {
@@ -70,6 +103,7 @@ export function mailSubject(subject: string, marketing: boolean): string {
 export function isMarketingMailing(audience: MailAudience, markedMarketing: boolean): boolean {
   if (audience === 'carpenters') return true
   if (audience === 'carpenters_all') return false
+  if (isSurveyMailAudience(audience)) return false
   return markedMarketing
 }
 

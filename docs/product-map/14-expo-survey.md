@@ -49,6 +49,13 @@ RLS on, no policy: service role only, no public read.
 - While the switch is off, the public gets 404; the operator sees the pages with a preview strip,
   and the operator's own votes are saved with `is_test=true` and left out of the report.
 
+## Supplier groups (owner, 2026-12-17)
+`/admin/expo-survey` lists the supplier respondents in three tabs (כן / אולי / לא) and sends one
+general message to a group, with a ready, editable template per answer
+(`src/lib/expo-survey-templates.ts`), through the "מייל לכולם" machinery (preview, test copy,
+history). Only respondents who ticked consent and left an email are mailed, never as advertising
+(`maySurveyRespondentBeMailed()` in `src/lib/admin-mail-rules.ts`). No automatic invitation.
+
 ## Status
 Built on 2026-12-09, merged in PR #97, tested end to end against a local database. Migration not
 applied yet, switch off. See T-039.

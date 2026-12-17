@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boothLabel, catalogTitle, checkMedia, cleanExternalUrl, editionPhase, EXPO_LIMITS, isExpoClientEvent, israelInstant, israelParts, parseEditionInput, standGaps, standIsReady } from './expo'
+import { boothLabel, catalogTitle, checkMedia, cleanExternalUrl, editionPhase, EXPO_LIMITS, EXPO_MEDIA_RETENTION_MONTHS, EXPO_PURGE_WARN_DAYS, mediaPurgeDate, purgeStep, isExpoClientEvent, israelInstant, israelParts, parseEditionInput, standGaps, standIsReady } from './expo'
 
 describe('exhibition media limits (owner, 2026-12-07; 60s and catalogues 2026-12-09)', () => {
   it('takes a video of up to 60 seconds', () => {
@@ -142,5 +142,41 @@ describe('the edition form', () => {
   it('refuses a bad number or deadline', () => {
     expect(parseEditionInput({ ...base, number: 0 }).ok).toBe(false)
     expect(parseEditionInput({ ...base, stand_content_deadline: 'soon' }).ok).toBe(false)
+  })
+})
+
+describe('stand files retention (owner, 2026-12-17)', () => {
+  const closes = '2027-01-28T20:00:00.000Z'
+  const fresh = { purgeWarnedAt: null, mediaPurgedAt: null }
+
+  it('deletes 6 months after the edition closes', () => {
+    expect(mediaPurgeDate(closes).toISOString()).toBe('2027-07-28T20:00:00.000Z')
+    expect(EXPO_MEDIA_RETENTION_MONTHS).toBe(6)
+  })
+
+  it('does nothing until a week before', () => {
+    expect(purgeStep(closes, fresh, new Date('2027-07-20T00:00:00Z'))).toBe('none')
+  })
+
+  it('warns a week before, then waits', () => {
+    expect(purgeStep(closes, fresh, new Date('2027-07-22T06:00:00Z'))).toBe('warn')
+    const warned = { purgeWarnedAt: '2027-07-22T06:00:00Z', mediaPurgedAt: null }
+    expect(purgeStep(closes, warned, new Date('2027-07-25T06:00:00Z'))).toBe('none')
+  })
+
+  it('deletes on the day once warned', () => {
+    const warned = { purgeWarnedAt: '2027-07-21T06:00:00Z', mediaPurgedAt: null }
+    expect(purgeStep(closes, warned, new Date('2027-07-29T06:00:00Z'))).toBe('purge')
+  })
+
+  it('never deletes without a full week of warning', () => {
+    expect(purgeStep(closes, fresh, new Date('2027-09-01T06:00:00Z'))).toBe('warn')
+    const late = { purgeWarnedAt: '2027-09-01T06:00:00Z', mediaPurgedAt: null }
+    expect(purgeStep(closes, late, new Date('2027-09-05T06:00:00Z'))).toBe('none')
+    expect(purgeStep(closes, late, new Date(`2027-09-0${1 + EXPO_PURGE_WARN_DAYS}T06:00:00Z`))).toBe('purge')
+  })
+
+  it('does nothing once purged', () => {
+    expect(purgeStep(closes, { purgeWarnedAt: '2027-07-21T06:00:00Z', mediaPurgedAt: '2027-07-29T06:00:00Z' }, new Date('2027-12-01T00:00:00Z'))).toBe('none')
   })
 })

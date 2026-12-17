@@ -270,6 +270,18 @@ export async function PATCH(request: NextRequest) {
       update.phone_key = phoneKey
     }
 
+    // "הפוך לספק באתר": an exhibition-only supplier becomes a full one. Both
+    // together, so it is never left out of the catalogue with a full console,
+    // or in the catalogue with the exhibition-only one. One way only: making a
+    // supplier exhibition-only happens through /expo/exhibit.
+    if (body.expo_only !== undefined) {
+      if (body.expo_only !== false) {
+        return NextResponse.json({ error: 'אפשר רק להפוך מציג לספק באתר' }, { status: 400 })
+      }
+      update.expo_only = false
+      update.hidden_from_site = false
+    }
+
     // Explicit null clears it; the UI sends that from "הסר לוגו".
     if (body.logo_url === null) update.logo_url = null
 
@@ -320,13 +332,18 @@ export async function PATCH(request: NextRequest) {
     const newlyApproved =
       body.status === 'approved' && before?.status !== 'approved' && before?.status !== 'blocked'
     if (newlyApproved && decided?.email && decided.token) {
+      // Read apart from the update: on a database without migration
+      // 20261217120000 every supplier is a full one.
+      const { data: expoRow } = await getSupabaseAdmin().from('suppliers').select('expo_only').eq('id', body.id).maybeSingle()
+      const expoOnly = Boolean(expoRow?.expo_only)
       const result = await sendEmail({
         to: decided.email,
-        subject: supplierApprovedSubject(),
+        subject: supplierApprovedSubject(expoOnly),
         html: supplierApprovedHtml({
           companyName: decided.company_name,
           contactName: decided.contact_name,
           token: decided.token,
+          expoOnly,
         }),
         isTest: isTestName(decided.company_name),
       })

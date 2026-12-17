@@ -12,6 +12,10 @@ import {
 import { expoSurveyOpen, loadSurveyData } from '@/lib/expo-survey-server'
 import TargetsEditor from './TargetsEditor'
 import ResponsesTable from './ResponsesTable'
+import SurveyGroups from './SurveyGroups'
+import { surveyGroupTemplates } from '@/lib/expo-survey-templates'
+import { expoExhibitorsOpen } from '@/lib/expo-exhibit-server'
+import { siteUrl } from '@/lib/email'
 
 export const dynamic = 'force-dynamic'
 
@@ -180,6 +184,8 @@ export default async function ExpoSurveyPage() {
           </ul>
         )}
       </section>
+
+      <SurveyGroups rows={data.responses} templates={surveyGroupTemplates(`${siteUrl()}/expo/exhibit`)} signupOpen={expoExhibitorsOpen()} />
 
       <ResponsesTable rows={data.responses} />
     </div>

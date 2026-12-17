@@ -1,7 +1,8 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { Truck, Package, Building2, Handshake, FileText, CheckCircle2, Circle, ChevronLeft, TrendingUp, Megaphone } from 'lucide-react'
+import Link from 'next/link'
+import { DoorOpen, Truck, Package, Building2, Handshake, FileText, CheckCircle2, Circle, ChevronLeft, TrendingUp, Megaphone } from 'lucide-react'
 import OrdersTab from './tabs/OrdersTab'
 import ProductsTab from './tabs/ProductsTab'
 import BusinessTab from './tabs/BusinessTab'
@@ -88,6 +89,57 @@ function Checklist({ items, onGo }: { items: ChecklistItem[]; onGo: (tab: Tab) =
 }
 
 /**
+ * The console of a company that signed up for the exhibition only
+ * (/expo/exhibit). It sells nothing through the site, so it gets no orders,
+ * products, price lists or promotion: the way into its stand, and the
+ * business details the stand's sign is made of (logo, "מי אנחנו", contact).
+ */
+function ExpoOnlyHome({ profile, notify }: { profile: SupplierProfile; notify: Notify }) {
+  const steps = [
+    { label: 'להעלות לוגו', done: Boolean(profile.logo_url) },
+    { label: 'לכתוב "מי אנחנו"', done: Boolean(profile.sells_note?.trim()) },
+    { label: 'טלפון ומייל', done: Boolean(profile.phone && profile.email) },
+  ]
+  return (
+    <>
+      <div>
+        <h1 className="text-xl font-bold text-stone-900">שלום, {profile.company_name}</h1>
+        <p className="mt-0.5 text-base text-stone-600">נרשמתם כמציגים בתערוכה בלבד. העסק לא מופיע בקטלוג של האתר.</p>
+      </div>
+
+      <Link
+        href="/supplier/expo"
+        className="flex items-center gap-3 rounded-xl border border-orange-300 bg-orange-50 p-4 hover:bg-orange-100"
+      >
+        <DoorOpen size={26} className="shrink-0 text-orange-800" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold text-orange-950">הביתן שלי בתערוכה</span>
+          <span className="block text-base text-orange-900">מוצרים, תמונות, סרטונים, קטלוגים וקישור לאתר שלכם</span>
+        </span>
+        <ChevronLeft size={18} className="shrink-0 text-orange-800" />
+      </Link>
+
+      {steps.some((step) => !step.done) && (
+        <section className="rounded-xl border border-emerald-200 bg-white p-4">
+          <h2 className="font-bold text-stone-900">השלט של הביתן</h2>
+          <p className="mt-0.5 text-base text-stone-600">השלט לוקח את הפרטים מכאן. בלי לוגו וכמה מילים על העסק הביתן לא מוצג.</p>
+          <ul className="mt-2 space-y-1.5">
+            {steps.map((step) => (
+              <li key={step.label} className="flex items-center gap-2 text-base">
+                {step.done ? <CheckCircle2 size={18} className="shrink-0 text-emerald-600" /> : <Circle size={18} className="shrink-0 text-stone-300" />}
+                <span className={step.done ? 'text-stone-400 line-through' : 'text-stone-800'}>{step.label}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <BusinessTab profile={profile} notify={notify} />
+    </>
+  )
+}
+
+/**
  * The supplier's workspace: four tabs over data the server already loaded.
  *
  * On a phone the tabs sit in a bar at the bottom, where a thumb reaches them;
@@ -170,6 +222,24 @@ export default function SupplierApp({
     },
   ]
   const incomplete = checklist.some((item) => !item.done)
+
+  if (profile.site.expoOnly) {
+    return (
+      <div className="space-y-4 pb-6">
+        <ExpoOnlyHome profile={profile} notify={notify} />
+        {toast && (
+          <div
+            role="status"
+            className={`fixed inset-x-4 bottom-6 z-50 mx-auto max-w-sm rounded-xl px-4 py-3 text-center text-base font-semibold shadow-lg ${
+              toast.kind === 'ok' ? 'bg-stone-900 text-white' : 'bg-red-700 text-white'
+            }`}
+          >
+            {toast.text}
+          </div>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4 pb-28 sm:pb-6">
