@@ -17,11 +17,12 @@ import { limitOf } from './rate-limit'
  */
 
 type Party = { side: 'carpenter' | 'supplier'; id: string }
-type Kind = 'supplierQuestion' | 'quoteRequest' | 'message' | 'order'
+type Kind = 'supplierQuestion' | 'expoRequest' | 'quoteRequest' | 'message' | 'order'
 
 async function countInWindow(kind: Kind, party: Party, since: string): Promise<number | null> {
   const supabase = getSupabaseAdmin()
-  if (kind === 'supplierQuestion') {
+  // A request from an exhibition stand is stored as a question too.
+  if (kind === 'supplierQuestion' || kind === 'expoRequest') {
     const { count, error } = await supabase
       .from('supplier_contact_requests')
       .select('id', { count: 'exact', head: true })

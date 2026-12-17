@@ -33,6 +33,8 @@ export default function QuoteRequest({
   trigger,
   defaultOpen = false,
   minQty = 1,
+  privacyNote,
+  onSent,
 }: {
   product: { id: string; name: string; unit: string }
   offer: Pick<AppOffer, 'supplierId' | 'supplierName' | 'packLabel' | 'packQty'>
@@ -43,6 +45,10 @@ export default function QuoteRequest({
   defaultOpen?: boolean
   /** The least that may be asked for, in base units. */
   minQty?: number
+  /** What the supplier will learn about the carpentry, said before sending (exhibition stands). */
+  privacyNote?: string
+  /** After the request was saved. */
+  onSent?: () => void
 }) {
   const step = stepOf(offer)
   const minPacks = Math.max(1, Math.ceil(minQty / step - 1e-9))
@@ -85,6 +91,7 @@ export default function QuoteRequest({
       if (!response.ok) throw new Error(result.error || 'הבקשה לא נשלחה')
       setQuoted(result.quoted ?? null)
       setState('sent')
+      onSent?.()
       setNote('')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'הבקשה לא נשלחה')
@@ -174,6 +181,7 @@ export default function QuoteRequest({
                   <FileText size={18} /> {state === 'sending' ? 'שולח…' : 'שליחת הבקשה לספק'}
                 </button>
                 <p className="m-0 text-[13px] text-muted">הספק עונה במחיר ליחידה לפני מע״מ ועד מתי הוא בתוקף. שום דבר לא מוזמן עד שתשלחו הזמנה.</p>
+                {privacyNote && <p className="m-0 text-[13px] text-muted">{privacyNote}</p>}
               </div>
             )}
           </div>

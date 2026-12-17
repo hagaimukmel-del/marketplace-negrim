@@ -12,6 +12,10 @@ import {
   broadcastKey,
   isMailAudience,
   isMarketingMailing,
+  isSurveyMailAudience,
+  maySurveyRespondentBeMailed,
+  surveyAnswerOf,
+  type SurveyMailAudience,
   mailStatusLabel,
   mailSubject,
   mayMail,
@@ -133,8 +137,39 @@ async function loadAllCarpenters(): Promise<Recipient[]> {
     .map((row) => ({ id: row.id, name: row.business_name, email: row.email, greeting: row.contact_name || row.business_name }))
 }
 
+/**
+ * The exhibition survey's suppliers who gave this answer, ticked consent and
+ * left an email; one mail per address even if it voted twice.
+ */
+async function loadSurveyGroup(audience: SurveyMailAudience): Promise<Recipient[]> {
+  const { data, error } = await getSupabaseAdmin()
+    .from('expo_survey_responses')
+    .select('id, audience, answer, is_test, consent_at, email, contact_name, business_name')
+    .eq('audience', 'supplier')
+    .eq('answer', surveyAnswerOf(audience))
+    .eq('is_test', false)
+    .not('consent_at', 'is', null)
+    .not('email', 'is', null)
+    .limit(SUPPLIER_LIMIT)
+  if (error) {
+    console.error('[admin-mail] survey group', error)
+    return []
+  }
+  const seen = new Set<string>()
+  const recipients: Recipient[] = []
+  for (const row of data ?? []) {
+    if (!maySurveyRespondentBeMailed(row)) continue
+    const email = row.email!.trim().toLowerCase()
+    if (seen.has(email)) continue
+    seen.add(email)
+    recipients.push({ id: row.id, name: row.business_name ?? '', email, greeting: row.contact_name || row.business_name })
+  }
+  return recipients
+}
+
 /** Who a mailing to this audience reaches now. */
 export async function loadAudience(audience: MailAudience): Promise<Recipient[]> {
+  if (isSurveyMailAudience(audience)) return loadSurveyGroup(audience)
   if (audience === 'suppliers') return loadSuppliers()
   if (audience === 'carpenters_all') return loadAllCarpenters()
   return loadCarpenters()

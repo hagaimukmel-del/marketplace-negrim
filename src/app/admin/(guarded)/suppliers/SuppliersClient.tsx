@@ -15,6 +15,7 @@ import {
   Phone,
   Plus,
   RotateCcw,
+  Store,
   Trash2,
   Truck,
   X,
@@ -51,6 +52,8 @@ export interface SupplierRow {
   threads: { total: number; unanswered: number }
   /** Chose "רק הצעת מחיר" (T-023). */
   quote_only: boolean
+  /** Signed up at /expo/exhibit: exhibits only, hidden from the site. */
+  expo_only: boolean
   /** Quote requests it got and how many wait for an answer. Never the quoted price. */
   quotes: { total: number; open: number }
 }
@@ -244,6 +247,8 @@ interface CardActions {
   onLogo: (id: string, file: File) => void
   onRemoveLogo: (id: string) => void
   onDelete: (row: SupplierRow) => void
+  /** An exhibition-only supplier becomes a full one: back in the catalogue, full console. */
+  onToSite: (row: SupplierRow) => void
 }
 
 /**
@@ -281,7 +286,12 @@ function SupplierCard({
       >
         <SupplierLogo row={row} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-bold text-stone-900">{row.company_name}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="truncate font-bold text-stone-900">{row.company_name}</span>
+            {row.expo_only && (
+              <span className="shrink-0 rounded-full bg-orange-100 px-2 py-0.5 text-xs font-bold text-orange-900">רק תערוכה</span>
+            )}
+          </span>
           <span className="tnum block truncate text-sm text-stone-500">
             {row.city ?? 'ללא עיר'} · {row.offer_count} מוצרים · {row.order_count} הזמנות
             {row.threads.total > 0 && ` · ${row.threads.total} שיחות`}
@@ -443,6 +453,17 @@ function SupplierCard({
               >
                 <Ban size={15} />
                 חסום
+              </button>
+            )}
+            {row.expo_only && row.status === 'approved' && (
+              <button
+                type="button"
+                onClick={() => actions.onToSite(row)}
+                disabled={busy}
+                className="flex h-10 items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 text-base font-semibold text-stone-700 disabled:opacity-50"
+              >
+                <Store size={15} />
+                הפוך לספק באתר
               </button>
             )}
             {row.status === 'blocked' && (
@@ -630,13 +651,16 @@ export default function SuppliersClient({ rows }: { rows: SupplierRow[] }) {
 
   // Anything waiting on a decision floats to the top: it is the only part of
   // this screen with work on it.
-  const { pending, decided } = useMemo(
-    () => ({
-      pending: rows.filter((row) => row.status === 'pending'),
-      decided: rows.filter((row) => row.status !== 'pending'),
-    }),
-    [rows]
-  )
+  // "רק תערוכה": the companies that signed up at /expo/exhibit, or everyone else.
+  const [kind, setKind] = useState<'all' | 'expo' | 'site'>('all')
+  const expoCount = rows.filter((row) => row.expo_only).length
+  const { pending, decided } = useMemo(() => {
+    const shown = rows.filter((row) => (kind === 'all' ? true : kind === 'expo' ? row.expo_only : !row.expo_only))
+    return {
+      pending: shown.filter((row) => row.status === 'pending'),
+      decided: shown.filter((row) => row.status !== 'pending'),
+    }
+  }, [rows, kind])
 
   const request = async (id: string, url: string, init: RequestInit, fallback: string) => {
     setBusy(id)
@@ -720,6 +744,15 @@ export default function SuppliersClient({ rows }: { rows: SupplierRow[] }) {
       )
     },
     onDelete: (row) => setDeleting(row),
+    onToSite: (row) => {
+      if (!confirm(`להפוך את ${row.company_name} לספק מלא באתר?\nהוא יקבל את כל ממשק הספק, והמוצרים שיעלה יופיעו בקטלוג. הביתן בתערוכה נשאר.`)) return
+      void request(
+        row.id,
+        '/api/admin/suppliers',
+        { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: row.id, expo_only: false }) },
+        'הפעולה נכשלה'
+      )
+    },
   }
 
   return (
@@ -764,6 +797,30 @@ export default function SuppliersClient({ rows }: { rows: SupplierRow[] }) {
             setFormError(null)
           }}
         />
+      )}
+
+      {expoCount > 0 && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="סינון לפי סוג">
+          {(
+            [
+              ['all', `הכל (${rows.length})`],
+              ['site', `ספקים באתר (${rows.length - expoCount})`],
+              ['expo', `רק תערוכה (${expoCount})`],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={kind === key}
+              onClick={() => setKind(key)}
+              className={`h-10 rounded-full border px-3 text-base font-semibold ${
+                kind === key ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300 bg-white text-stone-700'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       )}
 
       {message && <p className="rounded-lg bg-red-50 p-3 text-base text-red-700">{message}</p>}

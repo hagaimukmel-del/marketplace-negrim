@@ -23,6 +23,7 @@ Last verified against the code: **2026-10-03**.
 | 10 | Platform: auth, email, data, envs | [10-platform.md](10-platform.md) | developers | live |
 | 11 | נגרים עובדים ביחד (`/app/work`) | [11-work-network.md](11-work-network.md) | carpenters | phase 1 built, closed until launch |
 | 12 | דרושים (`/app/jobs`, `/supplier/jobs`) | [12-jobs.md](12-jobs.md) | carpenters, suppliers | built, closed (בהמשך) until a staffing partner |
+| 13 | תערוכת הנגרות (`/app/expo`) | [13-expo.md](13-expo.md) | carpenters, suppliers, operator | stand editor, stand page and stand list built; no map yet; door closed (switch in `/admin/expo`) |
 | 14 | בדיקת ביקוש לתערוכה (`/expo/*`) | [14-expo-survey.md](14-expo-survey.md) | suppliers, carpenters, operator | built, switch off |
 
 **State** = `live` (works and is reachable) · `partial` (reachable, some promised behaviour

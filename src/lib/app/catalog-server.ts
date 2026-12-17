@@ -97,6 +97,10 @@ export async function loadProducts(opts: { showPrices: boolean; ids?: string[]; 
     .eq('is_active', true)
     .eq('supplier_offers.is_active', true)
     .eq('supplier_offers.suppliers.status', 'approved')
+    // A supplier may take part in the exhibition while staying off the site
+    // (migration 20261207120000). Everything a carpentry browses comes from
+    // here: catalogue, search, the agent, the supplier list and pages.
+    .eq('supplier_offers.suppliers.hidden_from_site', false)
     .limit(1000)
   if (opts.ids) query = query.in('id', opts.ids.length ? opts.ids : ['00000000-0000-0000-0000-000000000000'])
 

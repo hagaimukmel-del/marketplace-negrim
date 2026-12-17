@@ -26,10 +26,13 @@ export interface SupplierQuestionEmail {
   carpenterEmail: string | null
   productName: string | null
   question: string
+  /** Replaces "שאלה" in the subject and heading, e.g. "בקשת הצעת מחיר מהתערוכה". */
+  topic?: string
 }
 
 export function supplierQuestionSubject(q: SupplierQuestionEmail): string {
-  return q.productName ? `שאלה מ${q.carpenterName} על ${q.productName}` : `שאלה מ${q.carpenterName}`
+  const what = `${q.topic ?? 'שאלה'} מ${q.carpenterName}`
+  return q.productName ? `${what} על ${q.productName}` : what
 }
 
 export function supplierQuestionHtml(q: SupplierQuestionEmail): string {
@@ -44,7 +47,7 @@ export function supplierQuestionHtml(q: SupplierQuestionEmail): string {
     <tr><td>
       <div style="text-align:center;padding-bottom:16px">
         ${emailLogo()}
-        <div style="font:bold 22px ${FONT};color:#1c1917;padding-top:14px">שאלה מנגרייה</div>
+        <div style="font:bold 22px ${FONT};color:#1c1917;padding-top:14px">${q.topic ? escapeHtml(q.topic) : 'שאלה מנגרייה'}</div>
       </div>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #e7e5e4;border-radius:12px">
         <tr><td style="padding:16px">
