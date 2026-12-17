@@ -38,18 +38,23 @@ function sentAt(): string {
  * review) would otherwise get an identical second message, which Gmail threads
  * and folds behind "•••" — hiding the button.
  */
-export function supplierApprovedSubject(): string {
-  return `אושרתם כספק בשוק הנגרים — הכניסה שלכם · ${sentAt()}`
+export function supplierApprovedSubject(expoOnly = false): string {
+  return expoOnly
+    ? `אושרתם כמציגים בתערוכת הנגרות — הכניסה לביתן שלכם · ${sentAt()}`
+    : `אושרתם כספק בשוק הנגרים — הכניסה שלכם · ${sentAt()}`
 }
 
 export function supplierApprovedHtml({
   companyName,
   contactName,
   token,
+  expoOnly = false,
 }: {
   companyName: string
   contactName: string | null
   token: string
+  /** Signed up for the exhibition only: the link opens the stand editor. */
+  expoOnly?: boolean
 }): string {
   const link = `${siteUrl()}/supplier/enter/${token}`
 
@@ -65,14 +70,20 @@ export function supplierApprovedHtml({
         <tr><td style="padding:20px">
           <div style="font:bold 20px ${FONT}">${escapeHtml(companyName)} אושרה</div>
           <p style="margin:12px 0 0">
-            שלום${contactName ? ' ' + escapeHtml(contactName) : ''}, אישרנו את ההצטרפות שלכם.
-            הקישור הבא פותח את הממשק שלכם — ההזמנות שמחכות לכם, והמחירים שאתם שולטים בהם.
+            ${
+              expoOnly
+                ? `שלום${contactName ? ' ' + escapeHtml(contactName) : ''}, אישרנו אתכם כמציגים בתערוכה.
+            הקישור הבא פותח את הביתן שלכם: שם מעלים לוגו, כמה מילים על העסק, תמונות, סרטון
+            וקטלוגים, ופרטי קשר לנגריות.`
+                : `שלום${contactName ? ' ' + escapeHtml(contactName) : ''}, אישרנו את ההצטרפות שלכם.
+            הקישור הבא פותח את הממשק שלכם — ההזמנות שמחכות לכם, והמחירים שאתם שולטים בהם.`
+            }
           </p>
 
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px">
             <tr><td align="center">
               <a href="${link}" style="display:block;background:#047857;color:#ffffff;text-decoration:none;font:bold 17px ${FONT};padding:16px;border-radius:12px;text-align:center">
-                כניסה לממשק הספק
+                ${expoOnly ? 'כניסה לביתן שלי' : 'כניסה לממשק הספק'}
               </a>
             </td></tr>
           </table>
@@ -83,7 +94,7 @@ export function supplierApprovedHtml({
 
           <p style="margin:16px 0 0;background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:12px;color:#78350f;font-size:13px">
             <strong>הקישור הזה הוא הכניסה שלכם.</strong> אין סיסמה לשחזר, אז שמרו אותו
-            במועדפים ואל תעבירו הלאה — מי שמחזיק בו יכול לשנות את המחירים שלכם.
+            במועדפים ואל תעבירו הלאה — ${expoOnly ? 'מי שמחזיק בו יכול לשנות את הביתן שלכם.' : 'מי שמחזיק בו יכול לשנות את המחירים שלכם.'}
             אם הוא הודלף, כתבו לנו ונחליף אותו.
           </p>
 

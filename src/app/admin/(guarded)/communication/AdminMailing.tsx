@@ -8,6 +8,7 @@ import {
   MAIL_AUDIENCES,
   SUBJECT_MAX,
   isMarketingMailing,
+  isSurveyMailAudience,
   mayMail,
   offerWordsIn,
   type MailAudience,
@@ -17,7 +18,12 @@ export const AUDIENCE_LABEL: Record<MailAudience, string> = {
   suppliers: 'כל הספקים המאושרים',
   carpenters: 'נגריות שהסכימו לדיוור',
   carpenters_all: 'הודעת שירות לכל הנגריות',
+  expo_survey_yes: 'ספקים שענו "כן" בסקר התערוכה',
+  expo_survey_maybe: 'ספקים שענו "אולי" בסקר התערוכה',
+  expo_survey_no: 'ספקים שענו "לא" בסקר התערוכה',
 }
+
+export type MailTemplates = Partial<Record<MailAudience, { subject: string; body: string }>>
 
 interface Progress {
   mailingId: string | null
@@ -42,11 +48,26 @@ async function call(body: Record<string, unknown>): Promise<Record<string, unkno
  * mail itself (and optionally get a test copy), then send. A big list is sent
  * in stretches while the page is open, with progress.
  */
-export default function AdminMailing() {
+export default function AdminMailing({
+  audiences = MAIL_AUDIENCES,
+  templates = {},
+  title = 'שליחת מייל לכולם',
+  intro = 'מייל לספק או לנגר אחד שולחים מהשורה שלו ברשימת הספקים או הנגרים. כאן שולחים הודעה אחת לרשימה שלמה. תשובות מגיעות ל-nagarim.b2b@gmail.com.',
+  counts,
+}: {
+  /** The lists to choose from; /admin/communication has the general three. */
+  audiences?: MailAudience[]
+  /** A ready text per list, editable; switching lists loads that list's text. */
+  templates?: MailTemplates
+  title?: string
+  intro?: string
+  /** How many each list holds, shown on its button. */
+  counts?: Partial<Record<MailAudience, number>>
+} = {}) {
   const router = useRouter()
-  const [audience, setAudience] = useState<MailAudience>('suppliers')
-  const [subject, setSubject] = useState('')
-  const [body, setBody] = useState('')
+  const [audience, setAudience] = useState<MailAudience>(audiences[0])
+  const [subject, setSubject] = useState(templates[audiences[0]]?.subject ?? '')
+  const [body, setBody] = useState(templates[audiences[0]]?.body ?? '')
   const [marked, setMarked] = useState(false)
   const [serviceConfirmed, setServiceConfirmed] = useState(false)
   const [count, setCount] = useState<number | null>(null)
@@ -133,14 +154,12 @@ export default function AdminMailing() {
     <section className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
       <h2 className="flex items-center gap-2 text-base font-bold text-stone-900">
         <Megaphone size={16} className="text-emerald-700" />
-        שליחת מייל לכולם
+        {title}
       </h2>
-      <p className="text-sm text-stone-600">
-        מייל לספק או לנגר אחד שולחים מהשורה שלו ברשימת הספקים או הנגרים. כאן שולחים הודעה אחת לרשימה שלמה. תשובות מגיעות ל-nagarim.b2b@gmail.com.
-      </p>
+      <p className="text-sm text-stone-600">{intro}</p>
 
       <div className="flex flex-wrap gap-2">
-        {MAIL_AUDIENCES.map((key) => (
+        {audiences.map((key) => (
           <button
             key={key}
             type="button"
@@ -148,11 +167,17 @@ export default function AdminMailing() {
             onClick={() => {
               setAudience(key)
               setServiceConfirmed(false)
+              const template = templates[key]
+              if (template) {
+                setSubject(template.subject)
+                setBody(template.body)
+              }
               reset()
             }}
             className={`h-9 rounded-lg border px-3 text-sm font-semibold ${audience === key ? 'border-emerald-700 bg-emerald-50 text-emerald-800' : 'border-stone-300 text-stone-700'}`}
           >
             {AUDIENCE_LABEL[key]}
+            {counts?.[key] !== undefined && <span className="tnum"> ({counts[key]})</span>}
           </button>
         ))}
       </div>
@@ -183,6 +208,11 @@ export default function AdminMailing() {
             <p className="font-semibold text-red-700">שים לב: בהודעה מופיע &quot;{offerWords.join('", "')}&quot;. זה נשמע כמו הצעה. אם זו פרסומת, שלח ל&quot;נגריות שהסכימו לדיוור&quot;.</p>
           )}
         </div>
+      )}
+      {isSurveyMailAudience(audience) && (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          נשלח רק למי שסימן בסקר את תיבת ההסכמה והשאיר מייל. ההסכמה הייתה ליצירת קשר בנושא התערוכה בלבד, לכן בלי מבצעים או הצעות על מוצרים.
+        </p>
       )}
       {audience === 'suppliers' && (
         <label className="flex items-start gap-2 text-sm text-stone-700">

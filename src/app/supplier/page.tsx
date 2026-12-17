@@ -339,11 +339,14 @@ export default async function SupplierHome({
     .select('hidden_from_site')
     .eq('id', supplier.id)
     .maybeSingle()
-  const site = { ready: !siteError, hidden: Boolean(siteRow?.hidden_from_site) }
+  // Read on its own: on a database without migration 20261217120000 nobody is expo-only.
+  const { data: expoRow } = await getSupabaseAdmin().from('suppliers').select('expo_only').eq('id', supplier.id).maybeSingle()
+  const site = { ready: !siteError, hidden: Boolean(siteRow?.hidden_from_site), expoOnly: Boolean(expoRow?.expo_only) }
 
   const waiting = orders.filter((order) => order.status === 'pending').length
   const openQuotes = quotes.quotes.some((quote) => quote.state === 'requested')
-  const initialTab: Tab = isTab(tab) ? tab : waiting > 0 || openQuotes ? 'orders' : 'products'
+  // An exhibition-only supplier has one screen of its own here: its business details.
+  const initialTab: Tab = site.expoOnly ? 'business' : isTab(tab) ? tab : waiting > 0 || openQuotes ? 'orders' : 'products'
 
   return (
     <SupplierApp

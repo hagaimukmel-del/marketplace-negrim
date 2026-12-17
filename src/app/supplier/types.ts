@@ -64,7 +64,12 @@ export interface SupplierProfile {
    * "נסתר מהאתר": in the exhibition, out of the catalogue, search and supplier
    * list. ready is false on a database without migration 20261207120000.
    */
-  site: { ready: boolean; hidden: boolean }
+  /**
+   * hidden: out of the catalogue ("נסתר מהאתר"). expoOnly: signed up for the
+   * exhibition only (/expo/exhibit); the console shows the stand and the
+   * business details, nothing about orders or products.
+   */
+  site: { ready: boolean; hidden: boolean; expoOnly: boolean }
 }
 
 export interface ProductItem {

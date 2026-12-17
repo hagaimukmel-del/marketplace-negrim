@@ -5,8 +5,12 @@ import {
   bodyToHtml,
   broadcastKey,
   checkDraft,
+  MAIL_AUDIENCES,
   isMailAudience,
   isMarketingMailing,
+  isSurveyMailAudience,
+  maySurveyRespondentBeMailed,
+  surveyAnswerOf,
   mailStatusLabel,
   mailSubject,
   mayMail,
@@ -144,5 +148,30 @@ describe('mailStatusLabel', () => {
     expect(mailStatusLabel('delivered', '2026-12-05T10:00:00Z')).toBe('נפתח (בערך)')
     expect(mailStatusLabel('bounced', '2026-12-05T10:00:00Z')).toBe('חזר')
     expect(mailStatusLabel('failed', null)).toBe('נכשל')
+  })
+})
+
+describe('exhibition survey groups (owner, 2026-12-17)', () => {
+  const base = { audience: 'supplier', is_test: false, consent_at: '2026-12-10T10:00:00Z', email: 'a@b.co.il' }
+
+  it('are lists of their own, off the communication page', () => {
+    expect(isMailAudience('expo_survey_yes')).toBe(true)
+    expect(isMailAudience('expo_survey_other')).toBe(false)
+    expect(MAIL_AUDIENCES).not.toContain('expo_survey_yes')
+    expect(surveyAnswerOf('expo_survey_maybe')).toBe('maybe')
+  })
+
+  it('mail only suppliers who ticked consent and left an email', () => {
+    expect(maySurveyRespondentBeMailed(base)).toBe(true)
+    expect(maySurveyRespondentBeMailed({ ...base, consent_at: null })).toBe(false)
+    expect(maySurveyRespondentBeMailed({ ...base, email: null })).toBe(false)
+    expect(maySurveyRespondentBeMailed({ ...base, email: 'no-at-sign' })).toBe(false)
+    expect(maySurveyRespondentBeMailed({ ...base, audience: 'carpenter' })).toBe(false)
+    expect(maySurveyRespondentBeMailed({ ...base, is_test: true })).toBe(false)
+  })
+
+  it('are never advertising: the consent was for the exhibition only', () => {
+    expect(isMarketingMailing('expo_survey_yes', true)).toBe(false)
+    expect(isSurveyMailAudience('expo_survey_no')).toBe(true)
   })
 })

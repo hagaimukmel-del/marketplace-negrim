@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react'
 import { OPERATOR, TERMS_UPDATED_LABEL, TERMS_VERSION } from '@/lib/terms'
 import { PILOT_FREE_LABEL } from '@/lib/supplier-plans'
 import { PROMO_BOOKING_WEEKS } from '@/lib/promo-weeks'
+import { EXPO_MEDIA_RETENTION_MONTHS, EXPO_PURGE_WARN_DAYS } from '@/lib/expo'
 import Logo from '@/components/brand/Logo'
 
 export const metadata: Metadata = {
@@ -158,6 +159,33 @@ export default function SupplierAnnexPage() {
             <strong>איפה הוא מוצג.</strong> המוצר מוצג בבולטות באתר, מסומן כפרסומת, ועשוי להופיע גם במייל
             לנגריות שהסכימו לקבל דיוור ובפרסומים של שוק הנגרים ברשתות החברתיות. הספק מאשר להשתמש לשם כך
             בשם המוצר, בתמונה ובמחיר, אם בחר להציג מחיר.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'expo',
+      title: 'מציגים בתערוכת הנגרות',
+      body: (
+        <>
+          <p>
+            ספק יכול להירשם כמציג בתערוכה בלבד, בלי להציע מוצרים בקטלוג האתר. גם מציג כזה ממתין לאישור
+            המפעילה. העסק שלו אינו מוצג בקטלוג, בחיפוש או בעוזר החיפוש, והוא אינו מקבל הזמנות דרך האתר.
+            ההשתתפות {PILOT_FREE_LABEL}, ובזמן הזה סעיפי המנוי והתשלום בנספח אינם חלים עליו.
+          </p>
+          <p>
+            <strong>התוכן בביתן.</strong> המציג אחראי לכך שיש לו זכות להשתמש בכל לוגו, תמונה, סרטון וקטלוג
+            שהוא מעלה, ושהם אינם מפרים זכויות של אחרים. הוא מתיר למפעילה להציג אותם בביתן לנגריות הרשומות
+            באתר. המפעילה רשאית להסיר תוכן שאינו מתאים, בלי הודעה מראש.
+          </p>
+          <p>
+            <strong>פרטי נגריות.</strong> המציג מקבל את פרטי הנגרייה רק אחרי שהנגרייה ביקשה הצעת מחיר או
+            פנתה אליו מהביתן, ורק כדי לענות לה.
+          </p>
+          <p>
+            <strong>שמירה ומחיקה.</strong> התמונות, הסרטונים והקטלוגים בביתן נשמרים {EXPO_MEDIA_RETENTION_MONTHS}{' '}
+            חודשים מסיום התערוכה, ואז נמחקים. המפעילה שולחת למציג תזכורת במייל {EXPO_PURGE_WARN_DAYS} ימים לפני.
+            מציג יכול לבקש למחוק אותם קודם, בפנייה למפעילה.
           </p>
         </>
       ),

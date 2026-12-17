@@ -22,6 +22,11 @@ deadlines). Creating an edition is what shows "תערוכה" in the suppliers' h
   (≤60s) per item, PDF catalogues with a name (≤10). Link to the preview. Shown in the header only while an edition has not closed.
 - `/admin/expo` also lists the stands with their hall and booth; the operator can move one to a free place.
 - `/supplier?tab=business`: "נסתר מהאתר" switch (`suppliers.hidden_from_site`).
+- `/expo/exhibit` (owner, 2026-12-17): sign-up for a company that exhibits only, without joining the
+  site. Behind `EXPO_EXHIBITORS_OPEN` (404 to the public while off; the operator previews). Creates a
+  pending supplier with `hidden_from_site` and `expo_only`; the operator approves in `/admin/suppliers`
+  (badge and filter "רק תערוכה", button "הפוך לספק באתר"), and the approval email opens the stand.
+  An expo-only supplier's `/supplier` shows the way into the stand and the business details only.
 
 ## Code
 - `src/lib/expo.ts`: booth label, media limits (video ≤60s and ≤50MB, ≤50 images a stand at ≤15MB, ≤10 PDF catalogues a stand at ≤50MB), stand
@@ -40,6 +45,10 @@ deadlines). Creating an edition is what shows "תערוכה" in the suppliers' h
 - `src/components/app/AppShell.tsx`: the door link, shown only while open.
 - `src/lib/app/catalog-server.ts` `loadProducts()` and `src/lib/offer.ts`: leave out suppliers with
   `hidden_from_site`.
+- `src/lib/supplier-application-server.ts`: the application shared by `/api/supplier-join` and
+  `/api/expo/exhibit`; `src/lib/expo-exhibit-server.ts`: the sign-up switch.
+- `src/lib/expo-purge.ts` + `/api/cron/expo-purge` (daily): stand files are deleted 6 months after the
+  edition closes, with an email a week before (`purgeStep()` in `src/lib/expo.ts`).
 
 ## Data
 Migration `20261207120000_expo_foundations`: `suppliers.hidden_from_site`, `suppliers.kind`
@@ -47,6 +56,8 @@ Migration `20261207120000_expo_foundations`: `suppliers.hidden_from_site`, `supp
 `expo_media` (image and catalogue cap trigger, video ≤60s check; widened by `20261209170000_expo_video_60_catalogs`), `expo_events`, `site_switches` (`expo_door`), storage bucket `expo-media`.
 Migration `20261213150000_expo_stand_page`: `expo_stands.hall` replaced by `hall_no`, plus `tagline`
 and `hero_media_id`; `expo_assign_booth()`; `expo_media.title`; `expo_saves`; 10 catalogues.
+Migration `20261217120000_expo_exhibitors`: `suppliers.expo_only`, `expo_stands.purge_warned_at` /
+`media_purged_at`, and the survey groups as `admin_mailings` audiences.
 All server-only (RLS on, no policy).
 
 ## Rules & invariants
@@ -62,6 +73,10 @@ All server-only (RLS on, no policy).
 - `hidden_from_site` hides a supplier from catalogue, search, agent, supplier list and pages, and
   the campaign page. It does not stop quotes, messages or contact from the exhibition.
 - No prices anywhere in the exhibition; pilot is free ("כרגע חינם עד סיום הפיילוט").
+- An expo-only company needs a ח.פ like any supplier, uploads only after approval, and its stand files
+  are kept 6 months after the edition closes (owner, 2026-12-17; terms annex section "expo").
+- Uploads need an edition that has not closed: until the operator creates one in `/admin/expo`, the
+  stand editor says there is none.
 - The info desk and "הסוכן שלי" are keyword rules, never called AI.
 
 ## Halls (owner, 2026-12-09, supersedes the six category halls)

@@ -754,6 +754,8 @@ export type Database = {
           id: string
           offer_text: string | null
           opted_out: boolean
+          purge_warned_at: string | null
+          media_purged_at: string | null
           ready_at: string | null
           supplier_id: string
           tagline: string | null
@@ -769,6 +771,8 @@ export type Database = {
           id?: string
           offer_text?: string | null
           opted_out?: boolean
+          purge_warned_at?: string | null
+          media_purged_at?: string | null
           ready_at?: string | null
           supplier_id: string
           tagline?: string | null
@@ -784,6 +788,8 @@ export type Database = {
           id?: string
           offer_text?: string | null
           opted_out?: boolean
+          purge_warned_at?: string | null
+          media_purged_at?: string | null
           ready_at?: string | null
           supplier_id?: string
           tagline?: string | null
@@ -2910,6 +2916,7 @@ export type Database = {
           price_mode: string
           rating: number | null
           hidden_from_site: boolean
+          expo_only: boolean
           kind: string
           sells_note: string | null
           source: string
@@ -2948,6 +2955,7 @@ export type Database = {
           price_mode?: string
           rating?: number | null
           hidden_from_site?: boolean
+          expo_only?: boolean
           kind?: string
           sells_note?: string | null
           source?: string
@@ -2986,6 +2994,7 @@ export type Database = {
           price_mode?: string
           rating?: number | null
           hidden_from_site?: boolean
+          expo_only?: boolean
           kind?: string
           sells_note?: string | null
           source?: string

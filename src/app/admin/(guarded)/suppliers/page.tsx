@@ -26,6 +26,10 @@ export default async function SuppliersPage() {
     loadPriceModes(),
   ])
 
+  // Read on its own: on a database without migration 20261217120000 nobody is expo-only.
+  const { data: expoRows } = await supabase.from('suppliers').select('id').eq('expo_only', true).limit(500)
+  const expoOnly = new Set((expoRows ?? []).map((row) => row.id))
+
   const offersBy = new Map<string, number>()
   for (const offer of offers ?? []) {
     offersBy.set(offer.supplier_id, (offersBy.get(offer.supplier_id) ?? 0) + 1)
@@ -49,6 +53,7 @@ export default async function SuppliersPage() {
     order_count: ordersBy.get(row.id)?.size ?? 0,
     threads: threads.get(row.id) ?? { total: 0, unanswered: 0 },
     quote_only: modes.quoteOnly.has(row.id),
+    expo_only: expoOnly.has(row.id),
     quotes: quotes.bySupplier.get(row.id) ?? { total: 0, open: 0 },
   }))
 

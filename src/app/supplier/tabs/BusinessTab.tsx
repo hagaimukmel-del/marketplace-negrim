@@ -400,7 +400,7 @@ export default function BusinessTab({ profile, notify }: { profile: SupplierProf
           </label>
 
           <label className="block">
-            <span className="text-base font-medium text-stone-700">מייל לקבלת הזמנות</span>
+            <span className="text-base font-medium text-stone-700">{profile.site.expoOnly ? 'מייל' : 'מייל לקבלת הזמנות'}</span>
             <input
               value={form.email}
               onChange={(e) => set('email', e.target.value)}
@@ -434,7 +434,7 @@ export default function BusinessTab({ profile, notify }: { profile: SupplierProf
           </label>
 
           <label className="block sm:col-span-2">
-            <span className="text-base font-medium text-stone-700">מה אתם מוכרים</span>
+            <span className="text-base font-medium text-stone-700">{profile.site.expoOnly ? 'מי אנחנו (מוצג בביתן)' : 'מה אתם מוכרים'}</span>
             <textarea
               value={form.sells_note}
               onChange={(e) => set('sells_note', e.target.value)}
@@ -458,9 +458,10 @@ export default function BusinessTab({ profile, notify }: { profile: SupplierProf
 
       {profile.contact.ready && profile.contact.confirmedAt && <ContactNumbers profile={profile} notify={notify} />}
 
-      {profile.order_cc_ready && <OrderCopies profile={profile} notify={notify} />}
+      {/* An exhibition-only supplier gets no orders and is out of the catalogue by definition. */}
+      {profile.order_cc_ready && !profile.site.expoOnly && <OrderCopies profile={profile} notify={notify} />}
 
-      {profile.site.ready && <SiteVisibility profile={profile} notify={notify} />}
+      {profile.site.ready && !profile.site.expoOnly && <SiteVisibility profile={profile} notify={notify} />}
     </div>
   )
 }

@@ -47,6 +47,42 @@ export const EXPO_LIMITS = {
   catalogTitleMaxChars: 120,
 } as const
 
+/**
+ * A stand's images, videos and catalogues are kept this many months after its
+ * edition closes, then deleted (owner, 2026-12-17). The supplier is mailed
+ * EXPO_PURGE_WARN_DAYS before. The terms quote both numbers from here.
+ */
+export const EXPO_MEDIA_RETENTION_MONTHS = 6
+export const EXPO_PURGE_WARN_DAYS = 7
+
+/** When a closed edition's stand files are deleted. */
+export function mediaPurgeDate(closesAt: string | Date): Date {
+  const date = new Date(closesAt)
+  date.setUTCMonth(date.getUTCMonth() + EXPO_MEDIA_RETENTION_MONTHS)
+  return date
+}
+
+/**
+ * What the daily run does with one closed edition's stands now: warn the
+ * suppliers a week before the files go, delete them once the time has come,
+ * or nothing yet. A warning that never went out (the run was down that week)
+ * does not hold the deletion back past its date by more than the warning
+ * period: the stand is warned, and deleted on the next run after that.
+ */
+export function purgeStep(
+  closesAt: string,
+  stand: { purgeWarnedAt: string | null; mediaPurgedAt: string | null },
+  now: Date = new Date()
+): 'none' | 'warn' | 'purge' {
+  if (stand.mediaPurgedAt) return 'none'
+  const purgeAt = mediaPurgeDate(closesAt)
+  const warnAt = new Date(purgeAt.getTime() - EXPO_PURGE_WARN_DAYS * 24 * 60 * 60 * 1000)
+  if (now < warnAt) return 'none'
+  if (!stand.purgeWarnedAt) return 'warn'
+  const warnedLongEnough = now.getTime() - new Date(stand.purgeWarnedAt).getTime() >= EXPO_PURGE_WARN_DAYS * 24 * 60 * 60 * 1000
+  return now >= purgeAt && warnedLongEnough ? 'purge' : 'none'
+}
+
 export const EXPO_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
 export const EXPO_VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'] as const
 export const EXPO_CATALOG_TYPES = ['application/pdf'] as const
