@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Eye, Pencil, RotateCcw, Send, SkipForward, Sparkles } from 'lucide-react'
 import { BODY_MAX, SUBJECT_MAX } from '@/lib/admin-mail-rules'
@@ -30,6 +30,12 @@ const STATUS_TONE: Record<WelcomeStatus, string> = {
 
 type Tab = 'waiting' | 'sent' | 'skipped' | 'templates'
 type SideFilter = 'all' | WelcomeSide
+
+const SIDES: WelcomeSide[] = ['carpenter', 'supplier']
+
+function sameTemplate(a: WelcomeTemplate, b: WelcomeTemplate): boolean {
+  return a.subject === b.subject && a.body === b.body
+}
 
 function day(value: string | null): string {
   if (!value) return ''
@@ -99,6 +105,7 @@ function WaitingRow({
   checked,
   onCheck,
   busy,
+  sendLocked,
   run,
 }: {
   recipient: WelcomeRecipient
@@ -106,6 +113,8 @@ function WaitingRow({
   checked: boolean
   onCheck: (checked: boolean) => void
   busy: boolean
+  /** A template has unsaved changes: sending now would send the saved text, not what is on screen. */
+  sendLocked: boolean
   run: (work: () => Promise<string>) => void
 }) {
   const [open, setOpen] = useState<'preview' | 'edit' | null>(null)
@@ -154,7 +163,7 @@ function WaitingRow({
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || sendLocked}
             onClick={() =>
               run(async () => {
                 const data = await post({ action: 'send', targets: [target] })
@@ -256,18 +265,23 @@ function EditOwn({
 
 function TemplateEditor({
   side,
-  template,
+  draft,
+  setDraft,
+  dirty,
   customised,
   busy,
   run,
 }: {
   side: WelcomeSide
-  template: WelcomeTemplate
+  /** Kept by the page, so leaving the tab does not throw the changes away. */
+  draft: WelcomeTemplate
+  setDraft: (draft: WelcomeTemplate) => void
+  /** The text on screen differs from the saved one. */
+  dirty: boolean
   customised: boolean
   busy: boolean
   run: (work: () => Promise<string>) => void
 }) {
-  const [draft, setDraft] = useState(template)
   const [preview, setPreview] = useState<{ subject: string; html: string } | null>(null)
   return (
     <section className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
@@ -275,6 +289,11 @@ function TemplateEditor({
         תבנית ל{side === 'carpenter' ? 'נגריות' : 'ספקים'} {customised ? '' : '(ברירת המחדל)'}
       </h2>
       <DraftFields draft={draft} onChange={setDraft} />
+      {dirty && (
+        <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+          יש כאן שינויים שלא נשמרו. עד שלוחצים &quot;שמור תבנית&quot;, המיילים יוצאים בנוסח הקודם.
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
@@ -294,7 +313,7 @@ function TemplateEditor({
           type="button"
           disabled={busy}
           onClick={() => run(async () => (await post({ action: 'template', side, ...draft }), 'התבנית נשמרה'))}
-          className="h-9 rounded-lg bg-stone-900 px-3 text-sm font-semibold text-white disabled:opacity-50"
+          className={`h-9 rounded-lg px-3 text-sm font-semibold text-white disabled:opacity-50 ${dirty ? 'bg-emerald-700' : 'bg-stone-900'}`}
         >
           שמור תבנית
         </button>
@@ -328,6 +347,19 @@ export default function WelcomeAdmin({ board }: { board: WelcomeBoard }) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  // The template texts being edited live here, not in the editor: the editor
+  // unmounts when another tab opens, and its unsaved changes used to vanish
+  // silently, so a send went out in the old saved text (2026-12-17).
+  const [templateDrafts, setTemplateDrafts] = useState<Record<WelcomeSide, WelcomeTemplate>>(board.templates)
+  const unsaved = SIDES.filter((side) => !sameTemplate(templateDrafts[side], board.templates[side]))
+  const sendLocked = unsaved.length > 0
+
+  useEffect(() => {
+    if (!sendLocked) return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [sendLocked])
 
   const run = (work: () => Promise<string>) => {
     setBusy(true)
@@ -340,6 +372,12 @@ export default function WelcomeAdmin({ board }: { board: WelcomeBoard }) {
       .catch((err: unknown) => setMessage({ ok: false, text: err instanceof Error ? err.message : 'הפעולה נכשלה' }))
       .finally(() => setBusy(false))
   }
+
+  const saveUnsaved = () =>
+    run(async () => {
+      for (const side of unsaved) await post({ action: 'template', side, ...templateDrafts[side] })
+      return 'התבנית נשמרה. מעכשיו זה הנוסח שיישלח.'
+    })
 
   const visible = useMemo(
     () => board.recipients.filter((recipient) => sideFilter === 'all' || recipient.side === sideFilter),
@@ -414,6 +452,30 @@ export default function WelcomeAdmin({ board }: { board: WelcomeBoard }) {
         )}
       </div>
 
+      {sendLocked && tab !== 'templates' && (
+        <div role="alert" className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="font-semibold">
+            שינית את התבנית ל{unsaved.map((side) => (side === 'carpenter' ? 'נגריות' : 'ספקים')).join(' ול')} ולא שמרת. השליחה חסומה עד שתחליט, כדי שלא יצא הנוסח הקודם.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy} onClick={saveUnsaved} className="h-9 rounded-lg bg-emerald-700 px-3 font-semibold text-white disabled:opacity-50">
+              שמור את השינויים
+            </button>
+            <button type="button" onClick={() => setTab('templates')} className="h-9 rounded-lg border border-amber-400 px-3 font-semibold">
+              חזור לתבנית
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setTemplateDrafts(board.templates)}
+              className="h-9 rounded-lg border border-amber-400 px-3 font-semibold"
+            >
+              בטל את השינויים
+            </button>
+          </div>
+        </div>
+      )}
+
       {message && (
         <p role="status" className={`rounded-lg p-3 text-sm ${message.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>
           {message.text}
@@ -443,7 +505,7 @@ export default function WelcomeAdmin({ board }: { board: WelcomeBoard }) {
                   <>
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={busy || sendLocked}
                       onClick={() => setConfirming(true)}
                       className="flex h-9 items-center gap-1 rounded-lg bg-emerald-700 px-3 text-sm font-semibold text-white disabled:opacity-50"
                     >
@@ -472,7 +534,7 @@ export default function WelcomeAdmin({ board }: { board: WelcomeBoard }) {
                     </span>
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={busy || sendLocked}
                       onClick={() =>
                         run(async () => {
                           const data = await post({ action: 'send', targets: chosen.map(({ side, id }) => ({ side, id })) })
@@ -511,6 +573,7 @@ export default function WelcomeAdmin({ board }: { board: WelcomeBoard }) {
                       })
                     }}
                     busy={busy}
+                    sendLocked={sendLocked}
                     run={run}
                   />
                 ))}
@@ -567,7 +630,7 @@ export default function WelcomeAdmin({ board }: { board: WelcomeBoard }) {
                         {recipient.mayResend && (
                           <button
                             type="button"
-                            disabled={busy}
+                            disabled={busy || sendLocked}
                             onClick={() =>
                               run(async () => {
                                 const data = await post({ action: 'send', again: true, targets: [{ side: recipient.side, id: recipient.id }] })
@@ -624,11 +687,13 @@ export default function WelcomeAdmin({ board }: { board: WelcomeBoard }) {
           <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
             זו הודעת שירות, ולכן נשלחת גם למי שלא הסכים לדיוור. אל תכניס כאן מבצע, הנחה או הצעה: אז היא נחשבת פרסומת לפי החוק (סעיף 30א), וצריך הסכמה מראש.
           </p>
-          {(['carpenter', 'supplier'] as WelcomeSide[]).map((side) => (
+          {SIDES.map((side) => (
             <TemplateEditor
-              key={`${side}:${board.templates[side].subject}:${board.templates[side].body.length}`}
+              key={side}
               side={side}
-              template={board.templates[side]}
+              draft={templateDrafts[side]}
+              setDraft={(draft) => setTemplateDrafts((current) => ({ ...current, [side]: draft }))}
+              dirty={unsaved.includes(side)}
               customised={board.customised[side]}
               busy={busy}
               run={run}
