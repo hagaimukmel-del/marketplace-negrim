@@ -4,8 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { CheckCircle2, FileText, Image as ImageIcon, Phone, Store, Video } from 'lucide-react'
 import Logo from '@/components/brand/Logo'
-import { PILOT_FREE_LABEL } from '@/lib/supplier-plans'
-import { EXPO_LIMITS, EXPO_MEDIA_RETENTION_MONTHS } from '@/lib/expo'
+import { EXPO_FREE_LABEL, EXPO_LIMITS, EXPO_MEDIA_RETENTION_MONTHS } from '@/lib/expo'
 
 const EMPTY = {
   company_name: '',
@@ -168,7 +167,7 @@ export default function ExhibitForm({ source = null, preview = false }: { source
             </label>
 
             <div className="rounded-lg bg-stone-100 p-3 text-base text-stone-700">
-              <b className="block text-stone-900">{PILOT_FREE_LABEL}</b>
+              <b className="block text-stone-900">ההשתתפות {EXPO_FREE_LABEL}</b>
               <span className="mt-1 block text-sm text-stone-500">
                 הקבצים בביתן נשמרים {EXPO_MEDIA_RETENTION_MONTHS} חודשים מסוף התערוכה ואז נמחקים. נשלח תזכורת שבוע לפני.
               </span>

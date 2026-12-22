@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react'
 import { OPERATOR, TERMS_UPDATED_LABEL, TERMS_VERSION } from '@/lib/terms'
 import { PILOT_FREE_LABEL } from '@/lib/supplier-plans'
 import { PROMO_BOOKING_WEEKS } from '@/lib/promo-weeks'
-import { EXPO_MEDIA_RETENTION_MONTHS, EXPO_PURGE_WARN_DAYS } from '@/lib/expo'
+import { EXPO_FREE_LABEL, EXPO_MEDIA_RETENTION_MONTHS, EXPO_PURGE_WARN_DAYS } from '@/lib/expo'
 import Logo from '@/components/brand/Logo'
 
 export const metadata: Metadata = {
@@ -171,7 +171,7 @@ export default function SupplierAnnexPage() {
           <p>
             ספק יכול להירשם כמציג בתערוכה בלבד, בלי להציע מוצרים בקטלוג האתר. גם מציג כזה ממתין לאישור
             המפעילה. העסק שלו אינו מוצג בקטלוג, בחיפוש או בעוזר החיפוש, והוא אינו מקבל הזמנות דרך האתר.
-            ההשתתפות {PILOT_FREE_LABEL}, ובזמן הזה סעיפי המנוי והתשלום בנספח אינם חלים עליו.
+            ההשתתפות {EXPO_FREE_LABEL}, ובה סעיפי המנוי והתשלום בנספח אינם חלים עליו.
           </p>
           <p>
             <strong>התוכן בביתן.</strong> המציג אחראי לכך שיש לו זכות להשתמש בכל לוגו, תמונה, סרטון וקטלוג

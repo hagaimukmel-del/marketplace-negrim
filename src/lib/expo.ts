@@ -9,6 +9,9 @@
 
 export const EXPO_TITLE = 'תערוכת הנגרות של Nagarim.B2B'
 
+/** What exhibitors pay: nothing in the first edition (owner, 2026-12-22). Quoted by the terms, the sign-up and the survey mails. */
+export const EXPO_FREE_LABEL = 'חינם במהדורה הראשונה של התערוכה'
+
 /**
  * Halls are numbered, not by product category (owner, 2026-12-09): a company
  * has one booth and shows there whatever it wants. expo_assign_booth() in the

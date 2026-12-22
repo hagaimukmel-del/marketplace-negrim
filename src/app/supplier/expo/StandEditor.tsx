@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Check, Eye, FileText, ImagePlus, Star, Trash2, Video } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { downscaleImage } from '@/lib/image-downscale'
-import { boothLabel, checkMedia, EXPO_LIMITS, EXPO_TITLE, type ReadinessGap } from '@/lib/expo'
+import { boothLabel, checkMedia, EXPO_FREE_LABEL, EXPO_LIMITS, EXPO_TITLE, type ReadinessGap } from '@/lib/expo'
 import type { StandItem, StandMedia, SupplierStand } from '@/lib/expo-stand'
 
 export interface CatalogOption {
@@ -150,7 +150,7 @@ export default function StandEditor({
           {dateHe(stand.edition.opensAt)} עד {dateHe(stand.edition.closesAt)}
           {stand.edition.standContentDeadline && ` · מועד אחרון לתוכן בביתן: ${dateHe(stand.edition.standContentDeadline)}`}
         </p>
-        <p className="mt-3 text-sm text-slate-300">ביתן של {company}. בתערוכה אין מחירים. כרגע חינם עד סיום הפיילוט.</p>
+        <p className="mt-3 text-sm text-slate-300">ביתן של {company}. בתערוכה אין מחירים. ההשתתפות {EXPO_FREE_LABEL}.</p>
       </header>
 
       <section className={`rounded-2xl border p-4 ${ready ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}>
