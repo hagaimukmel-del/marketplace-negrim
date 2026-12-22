@@ -26,9 +26,9 @@ export default async function ExpoPage() {
     return (
       <div className="mx-auto grid max-w-xl justify-items-center gap-4 py-12 text-center">
         <h1 className="m-0 text-3xl font-extrabold text-navy">{EXPO_TITLE}</h1>
-        <p className="m-0 text-[17px] text-muted">התערוכה פתוחה לנגריות רשומות. ההרשמה חינם ולוקחת דקה.</p>
+        <p className="m-0 text-[17px] text-muted">כדי לבקר בתערוכה צריך להירשם. ההרשמה חינם ולוקחת דקה.</p>
         <Link href={`/join?next=${encodeURIComponent('/app/expo')}`} className="inline-flex h-12 items-center rounded-xl bg-brand px-6 text-[16px] font-bold text-navy">
-          הרשמה או כניסה
+          הרשמה לתערוכה או כניסה
         </Link>
       </div>
     )
