@@ -14,11 +14,20 @@ import { AgentAvatar } from './AgentAvatar'
 
 
 /**
- * Voice ordering is in development (owner, 2026-10-25): the agent is text
- * only, and the microphone says so. Set to true to bring the browser's speech
- * recognition back.
+ * Speaking to the agent (owner, 2026-12-05): the browser's own speech
+ * recognition, in Hebrew, fills the input and sends it when the carpenter
+ * stops talking. Set to false to grey the microphone out again.
  */
-const VOICE_READY = false
+const VOICE_READY = true
+
+/** What the carpenter sees when the browser could not listen. */
+const VOICE_ERROR: Record<string, string> = {
+  'not-allowed': 'אין גישה למיקרופון. אשרו גישה למיקרופון בהגדרות הדפדפן ונסו שוב.',
+  'service-not-allowed': 'אין גישה למיקרופון. אשרו גישה למיקרופון בהגדרות הדפדפן ונסו שוב.',
+  'audio-capture': 'לא נמצא מיקרופון במכשיר.',
+  'no-speech': 'לא שמעתי כלום. לחצו על המיקרופון ודברו שוב.',
+  network: 'זיהוי הדיבור לא זמין כרגע. כתבו לעוזר הרכש מה אתם צריכים.',
+}
 
 interface ChatContainerProps {
   isOpen: boolean
@@ -37,8 +46,8 @@ export function ChatContainer({ isOpen, onClose, carpenterId, onSearch, askRef }
   const [input, setInput] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isListening, setIsListening] = useState(false)
-  // Shown after a tap on the microphone while voice ordering is still in development
-  const [voiceNote, setVoiceNote] = useState(false)
+  // A line under the input about the microphone: unsupported browser, or why listening stopped
+  const [voiceNote, setVoiceNote] = useState<string | null>(null)
   // After "שאלה לספק", the next message is the question for that supplier, not a search
   const [askingSupplier, setAskingSupplier] = useState<{ supplierId: string; supplierName: string; productId: string; productName: string } | null>(null)
   // The last search, so "ובלבן?" narrows it instead of starting over
@@ -65,7 +74,13 @@ export function ChatContainer({ isOpen, onClose, carpenterId, onSearch, askRef }
       let spoken = ''
       recognitionRef.current.onstart = () => {
         spoken = ''
+        setVoiceNote(null)
         setIsListening(true)
+      }
+      recognitionRef.current.onerror = (event: { error: string }) => {
+        // "aborted" is our own stop; anything else is worth a line
+        if (event.error === 'aborted') return
+        setVoiceNote(VOICE_ERROR[event.error] ?? 'זיהוי הדיבור נכשל. נסו שוב או כתבו את הבקשה.')
       }
       recognitionRef.current.onend = () => {
         setIsListening(false)
@@ -85,6 +100,8 @@ export function ChatContainer({ isOpen, onClose, carpenterId, onSearch, askRef }
         if (final) spoken = final
       }
     }
+    // Stop listening when the panel goes away
+    return () => recognitionRef.current?.abort?.()
   }, [])
 
   // Auto-scroll to bottom
@@ -358,8 +375,13 @@ export function ChatContainer({ isOpen, onClose, carpenterId, onSearch, askRef }
     if (!recognitionRef.current) return
     if (isListening) {
       recognitionRef.current.stop()
-    } else {
+      return
+    }
+    try {
       recognitionRef.current.start()
+    } catch {
+      // start() throws if a previous session has not finished closing
+      setVoiceNote('המיקרופון עדיין נסגר. נסו שוב בעוד רגע.')
     }
   }
 
@@ -446,8 +468,14 @@ export function ChatContainer({ isOpen, onClose, carpenterId, onSearch, askRef }
             </button>
             ) : (
             <button
-              onClick={() => setVoiceNote(true)}
-              aria-label="הזמנה בקול: בפיתוח"
+              onClick={() =>
+                setVoiceNote(
+                  VOICE_READY
+                    ? 'הדפדפן הזה לא תומך בדיבור. נסו ב־Chrome או ב־Safari, או כתבו לעוזר הרכש.'
+                    : 'הזמנה בקול בפיתוח. בינתיים כתבו לעוזר הרכש מה אתם צריכים.',
+                )
+              }
+              aria-label={VOICE_READY ? 'דיבור לא נתמך בדפדפן הזה' : 'הזמנה בקול: בפיתוח'}
               className="p-2 rounded-lg bg-slate-100 text-slate-400 transition"
             >
               <Mic size={20} />
@@ -462,14 +490,12 @@ export function ChatContainer({ isOpen, onClose, carpenterId, onSearch, askRef }
               <Send size={20} />
             </button>
           </div>
-          {voiceNote && !VOICE_READY && (
-            <div className="text-xs text-slate-600 text-center">
-              הזמנה בקול בפיתוח. בינתיים כתבו לעוזר הרכש מה אתם צריכים.
-            </div>
+          {voiceNote && !isListening && (
+            <div className="text-xs text-slate-600 text-center">{voiceNote}</div>
           )}
           {isListening && (
             <div className="text-xs text-slate-600 text-center">
-              🎤 מקשיב... דברו קול בעברית
+              מקשיב... דברו בעברית, וההודעה תישלח כשתסיימו
             </div>
           )}
         </div>
