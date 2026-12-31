@@ -25,7 +25,10 @@ export default function ExpoLanding({ audience, utm, preview }: { audience: Audi
         <Image src={content.heroImage} alt="" fill priority sizes="100vw" className="object-cover opacity-30 sm:opacity-40" />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(21,30,43,.7),rgba(21,30,43,.95))] sm:bg-[linear-gradient(270deg,rgba(21,30,43,.96)_0%,rgba(21,30,43,.82)_45%,rgba(21,30,43,.35)_100%)]" />
         <div className="relative mx-auto max-w-[1080px] px-5 pt-9 pb-10 sm:pt-14 sm:pb-15">
-          <p className="text-[15px] font-extrabold text-[#F6BE3A]">תערוכת הנגרות הדיגיטלית של ישראל</p>
+          <p className="text-[15px] font-extrabold text-[#F6BE3A]">
+            <span className="me-1.5 text-white">{audience === 'supplier' ? '(ספקים)' : '(נגרים)'}</span>
+            תערוכת הנגרות הדיגיטלית של ישראל
+          </p>
           <h1 className="mt-2.5 mb-4 max-w-[640px] text-[31px] leading-[1.12] font-extrabold sm:text-[44px]">{content.hero}</h1>
           <p className="max-w-[560px] text-[17px] text-white/85 sm:text-[19px]">{content.intro}</p>
           <p className="mt-3 max-w-[560px] text-[17px] font-bold sm:text-[19px]">{content.strong}</p>
